@@ -13,7 +13,9 @@ module.exports = async (req, res) => {
 
   const list = Object.entries(all).map(([discord_id, acc]) => ({
     discord_id,
+    nickname: acc.nickname || '-',
     uuid: acc.game_uuid,
+    role: acc.role || 'member',
     locked: !!acc.is_locked
   }));
   return res.status(200).json(list);
