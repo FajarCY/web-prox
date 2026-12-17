@@ -1,0 +1,8 @@
+{
+  "name": "security-bot-vercel",
+  "version": "1.0.0",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "discord-interactions": "^4.0.0"
+  }
+}
