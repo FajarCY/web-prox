@@ -6,6 +6,9 @@ const FIREBASE_SECRET = process.env.FIREBASE_SECRET || '';
 const WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL;
 const PUBLIC_KEY = process.env.DISCORD_PUBLIC_KEY;
 
+const ADMIN_ROLE_ID = process.env.DISCORD_ADMIN_ROLE_ID || '';   // ID role 'babu'
+const MEMBER_ROLE_ID = process.env.DISCORD_MEMBER_ROLE_ID || ''; // ID role 'faction'
+
 function fbUrl(path) {
   const base = FIREBASE_DB_URL.replace(/\/$/, '');
   return FIREBASE_SECRET ? `${base}/${path}.json?auth=${FIREBASE_SECRET}` : `${base}/${path}.json`;
@@ -30,6 +33,14 @@ async function fbPatch(path, data) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data)
   });
+}
+
+function detectMemberRole(member) {
+  const roles = member?.roles || [];
+  if (ADMIN_ROLE_ID && roles.includes(ADMIN_ROLE_ID)) return 'admin';
+  if (MEMBER_ROLE_ID && roles.includes(MEMBER_ROLE_ID)) return 'member';
+  if (!ADMIN_ROLE_ID && !MEMBER_ROLE_ID) return 'member';
+  return null;
 }
 
 async function sendAuditLog(discordId, uuid, action, details, colorDec) {
@@ -96,12 +107,30 @@ module.exports = async (req, res) => {
     const cmd = interaction.data.name;
 
     if (cmd === 'setup-pin') {
+      const role = detectMemberRole(interaction.member);
+      if (!role) {
+        return res.status(200).json({
+          type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+          data: {
+            content: '❌ Kamu harus punya role **babu** (Admin) atau **faction** (Member) untuk mengatur PIN.',
+            flags: ephemeral
+          }
+        });
+      }
+
       return res.status(200).json({
         type: InteractionResponseType.MODAL,
         data: {
           custom_id: 'modal-setup-pin',
-          title: 'Setup PIN & Bind UUID',
+          title: 'Setup PIN, Username & Bind UUID',
           components: [
+            {
+              type: 1,
+              components: [{
+                type: 4, custom_id: 'nickname', label: 'Username / Nickname Login Web',
+                style: 1, placeholder: 'contoh: Steve_PROX', required: true
+              }]
+            },
             {
               type: 1,
               components: [{
@@ -163,9 +192,18 @@ module.exports = async (req, res) => {
         });
       }
       const status = data.is_locked ? '🔒 TERKUNCI' : '🔓 TERBUKA';
+      const roleLabel = data.role === 'admin' ? 'Admin (babu)' : 'Member (faction)';
       return res.status(200).json({
         type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
-        data: { content: `🛡️ **Status Keamanan Akun**\nUUID: \`${data.game_uuid}\`\nStatus: **${status}**`, flags: ephemeral }
+        data: {
+          content:
+            `🛡️ **Status Keamanan Akun**\n` +
+            `Username: \`${data.nickname || '-'}\`\n` +
+            `UUID: \`${data.game_uuid}\`\n` +
+            `Role: **${roleLabel}**\n` +
+            `Status: **${status}**`,
+          flags: ephemeral
+        }
       });
     }
 
@@ -181,7 +219,8 @@ module.exports = async (req, res) => {
       let msg = `📋 **Daftar Akun Terdaftar (${entries.length})**\n`;
       for (const [id, acc] of entries) {
         const icon = acc.is_locked ? '🔒 TERKUNCI' : '🔓 TERBUKA';
-        msg += `• <@${id}> | \`${acc.game_uuid}\` | ${icon}\n`;
+        const roleTag = acc.role === 'admin' ? 'ADMIN' : 'MEMBER';
+        msg += `• <@${id}> | **${acc.nickname || '-'}** | \`${acc.game_uuid}\` | [${roleTag}] | ${icon}\n`;
       }
       return res.status(200).json({
         type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
@@ -195,8 +234,10 @@ module.exports = async (req, res) => {
     const customId = interaction.data.custom_id;
 
     if (customId === 'modal-setup-pin') {
-      const uuid = interaction.data.components[0].components[0].value.trim();
-      const pin = interaction.data.components[1].components[0].value.trim();
+      const nickname = interaction.data.components[0].components[0].value.trim();
+      const uuid = interaction.data.components[1].components[0].value.trim();
+      const pin = interaction.data.components[2].components[0].value.trim();
+      const role = detectMemberRole(interaction.member) || 'member';
 
       if (!/^\d{6}$/.test(pin)) {
         return res.status(200).json({
@@ -208,17 +249,33 @@ module.exports = async (req, res) => {
       const pinHash = await bcrypt.hash(pin, 10);
       await fbPut(`member_security/${userId}`, {
         discord_id: userId,
+        nickname: nickname,
         game_uuid: uuid,
+        role: role,
         pin_hash: pinHash,
         is_locked: false,
         failed_attempts: 0,
         locked_until: 0
       });
 
-      await sendAuditLog(userId, uuid, 'SET_PIN', 'PIN berhasil diatur/diperbarui dan UUID di-bind.', 16776960);
+      const roleLabel = role === 'admin' ? 'Admin (babu)' : 'Member (faction)';
+      await sendAuditLog(
+        userId,
+        uuid,
+        'SET_PIN',
+        `Username: \`${nickname}\` | Role: **${roleLabel}** | PIN berhasil diatur/diperbarui.`,
+        16776960
+      );
       return res.status(200).json({
         type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
-        data: { content: `✅ PIN berhasil disimpan & UUID \`${uuid}\` sudah terhubung.`, flags: ephemeral }
+        data: {
+          content:
+            `✅ Akun berhasil disimpan!\n` +
+            `• **Username Login Web:** \`${nickname}\`\n` +
+            `• **UUID:** \`${uuid}\`\n` +
+            `• **Role:** **${roleLabel}**`,
+          flags: ephemeral
+        }
       });
     }
 
