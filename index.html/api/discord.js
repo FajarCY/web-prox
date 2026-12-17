@@ -58,9 +58,9 @@ async function sendAuditLog(discordId, uuid, action, details, colorDec) {
 
 async function getRawBody(req) {
   return new Promise((resolve, reject) => {
-    let data = '';
-    req.on('data', chunk => data += chunk);
-    req.on('end', () => resolve(data));
+    const chunks = [];
+    req.on('data', chunk => chunks.push(chunk));
+    req.on('end', () => resolve(Buffer.concat(chunks)));
     req.on('error', reject);
   });
 }
@@ -70,14 +70,19 @@ module.exports.config = { api: { bodyParser: false } };
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).send('Method Not Allowed');
 
+  if (!PUBLIC_KEY) {
+    console.error('DISCORD_PUBLIC_KEY belum diset di Environment Variables!');
+    return res.status(500).send('Server misconfigured: missing PUBLIC_KEY');
+  }
+
   const rawBody = await getRawBody(req);
   const signature = req.headers['x-signature-ed25519'];
   const timestamp = req.headers['x-signature-timestamp'];
 
-  const isValid = verifyKey(rawBody, signature, timestamp, PUBLIC_KEY);
+  const isValid = await verifyKey(rawBody, signature, timestamp, PUBLIC_KEY);
   if (!isValid) return res.status(401).send('Invalid request signature');
 
-  const interaction = JSON.parse(rawBody);
+  const interaction = JSON.parse(rawBody.toString('utf8'));
 
   if (interaction.type === InteractionType.PING) {
     return res.status(200).json({ type: InteractionResponseType.PONG });
