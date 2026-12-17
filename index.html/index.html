@@ -1213,6 +1213,14 @@
                                 </div>
 
                                 <div>
+                                    <label for="sec-nickname" class="block text-xs font-bold text-slate-300 mb-1.5">
+                                        Nickname In-Game (Opsional, untuk Login Cepat)
+                                    </label>
+                                    <input type="text" id="sec-nickname" placeholder="Contoh: Steve_PROX"
+                                        class="w-full px-3.5 py-2.5 rounded-xl bento-subcard font-mono text-xs font-bold text-white focus:outline-none focus:border-[#DC2626]">
+                                </div>
+
+                                <div>
                                     <label for="sec-pin" class="block text-xs font-bold text-slate-300 mb-1.5">
                                         PIN Keamanan (6 Digit Angka)
                                     </label>
@@ -1919,7 +1927,7 @@
         let appConfig = {
             playerName: 'Hunter',
             roomCode: 'DUNGEON-01',
-            firebaseUrl: '',
+            firebaseUrl: 'https://sylavara-dea57-default-rtdb.asia-southeast1.firebasedatabase.app',
             isMuted: false,
             warn5Min: true
         };
@@ -3824,6 +3832,13 @@
         // 8. NAVIGATION & AUDIO SYSTEM
         // ==========================================
         window.switchTab = (tabName) => {
+            if (tabName === 'security') {
+                const session = getSavedSessionUser();
+                if (!session || session.mode !== 'admin') {
+                    showToast('Hanya Admin yang bisa membuka menu Akun & PIN.', 'warning');
+                    return;
+                }
+            }
             const tabs = ['bosses', 'calc', 'reg', 'market', 'security'];
             const topActive = 'px-4 sm:px-5 py-2 rounded-full text-xs font-bold transition-all bg-[#DC2626] text-white shadow-prox-glow whitespace-nowrap';
             const topInactive = 'px-4 sm:px-5 py-2 rounded-full text-xs font-semibold transition-all text-slate-300 hover:text-white whitespace-nowrap';
@@ -4068,8 +4083,10 @@
                     saveConfig();
                 }
                 lockEl.classList.add('hidden');
+                applyRoleVisibility();
             } else {
                 lockEl.classList.remove('hidden');
+                applyRoleVisibility();
                 const uuidInp = document.getElementById('guild-uuid-input');
                 if (uuidInp) setTimeout(() => uuidInp.focus(), 100);
             }
@@ -4080,6 +4097,15 @@
             if (!inp) return;
             inp.type = inp.type === 'password' ? 'text' : 'password';
         };
+
+        function applyRoleVisibility() {
+            const session = getSavedSessionUser();
+            const isAdmin = Boolean(session && session.mode === 'admin');
+            const topSecBtn = document.getElementById('top-nav-security');
+            const railSecBtn = document.getElementById('rail-nav-security');
+            if (topSecBtn) topSecBtn.classList.toggle('hidden', !isAdmin);
+            if (railSecBtn) railSecBtn.classList.toggle('hidden', !isAdmin);
+        }
 
         function unlockGateUI(userObj, remember) {
             const serialized = JSON.stringify(userObj);
@@ -4094,8 +4120,8 @@
                 saveConfig();
             }
 
-            const lockEl = document.getElementById('guild-lock-screen');
-            if (lockEl) {
+                        applyRoleVisibility();
+            const lockEl = document.getElementById('guild-lock-screen'); if (lockEl) {
                 lockEl.style.opacity = '0';
                 setTimeout(() => {
                     lockEl.classList.add('hidden');
@@ -4144,7 +4170,7 @@
                 return;
             }
 
-            const fbBase = (appConfig && appConfig.firebaseUrl ? appConfig.firebaseUrl : '').trim().replace(/\/+$/, '');
+            const fbBase = ((appConfig && appConfig.firebaseUrl ? appConfig.firebaseUrl : '') || 'https://sylavara-dea57-default-rtdb.asia-southeast1.firebasedatabase.app').trim().replace(/\/+$/, '');
             if (!fbBase) {
                 showErr('URL Firebase belum diatur di browser ini. Masuk dulu pakai PIN Admin untuk mengisi Cloud Sync.');
                 return;
@@ -4171,7 +4197,8 @@
                 for (const [key, acc] of Object.entries(data)) {
                     if (!acc) continue;
                     const accUuid = String(acc.game_uuid || '').trim().toLowerCase();
-                    if (key.toLowerCase() === target || accUuid === target) {
+                    const accNick = String(acc.nickname || '').trim().toLowerCase();
+                    if (key.toLowerCase() === target || accUuid === target || (accNick && accNick === target)) {
                         matchedKey = key;
                         matchedAcc = acc;
                         break;
@@ -4202,9 +4229,9 @@
                     ok: true,
                     mode: 'member',
                     discord_id: matchedKey,
-                    name: matchedAcc.game_uuid || enteredUuid
+                    name: matchedAcc.nickname || matchedAcc.game_uuid || enteredUuid
                 }, remember);
-                showToast(`Selamat datang, ${matchedAcc.game_uuid || enteredUuid}!`, 'success');
+                showToast(`Selamat datang, ${matchedAcc.nickname || matchedAcc.game_uuid || enteredUuid}!`, 'success');
             } catch (err) {
                 showErr('Gagal terhubung ke Firebase. Cek koneksi atau URL database.');
             } finally {
@@ -4371,6 +4398,8 @@
 
             const discordId = document.getElementById('sec-discord-id').value.trim();
             const uuidNick = document.getElementById('sec-uuid-nick').value.trim();
+            const nicknameEl = document.getElementById('sec-nickname');
+            const nickname = nicknameEl ? nicknameEl.value.trim() : '';
             const pin = document.getElementById('sec-pin').value.trim();
             const isLocked = document.getElementById('sec-lock-toggle').checked;
 
@@ -4389,6 +4418,7 @@
                     body: JSON.stringify({
                         discord_id: discordId,
                         game_uuid: uuidNick,
+                        nickname: nickname,
                         pin_hash: pinHash,
                         is_locked: isLocked,
                         failed_attempts: 0,
