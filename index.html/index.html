@@ -4227,7 +4227,7 @@
 
                 unlockGateUI({
                     ok: true,
-                    mode: 'member',
+                    mode: matchedAcc.role === 'admin' ? 'admin' : 'member',
                     discord_id: matchedKey,
                     name: matchedAcc.nickname || matchedAcc.game_uuid || enteredUuid
                 }, remember);
