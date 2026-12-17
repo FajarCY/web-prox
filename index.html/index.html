@@ -1218,9 +1218,6 @@
                                     </label>
                                     <input type="text" id="sec-nickname" placeholder="Contoh: Steve_PROX"
                                         class="w-full px-3.5 py-2.5 rounded-xl bento-subcard font-mono text-xs font-bold text-white focus:outline-none focus:border-[#DC2626]">
-                                    <p class="text-[10px] text-slate-500 mt-1">
-                                        Pisahkan nickname dari UUID agar bot Discord tetap aman dan login lebih mudah.
-                                    </p>
                                 </div>
 
                                 <div>
@@ -1263,14 +1260,15 @@
                                     <thead>
                                         <tr class="border-b border-white/10 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                                             <th class="py-2.5 px-2.5">Discord / ID</th>
-                                            <th class="py-2.5 px-2.5">UUID / Nick</th>
+                                            <th class="py-2.5 px-2.5">UUID</th>
+                                            <th class="py-2.5 px-2.5">Nickname</th>
                                             <th class="py-2.5 px-2.5 text-center">Status</th>
                                             <th class="py-2.5 px-2.5 text-center">Aksi</th>
                                         </tr>
                                     </thead>
                                     <tbody id="sec-accounts-tbody" class="divide-y divide-white/5 text-xs">
                                         <tr>
-                                            <td colspan="4" class="py-8 text-center text-slate-400 text-xs">
+                                            <td colspan="5" class="py-8 text-center text-slate-400 text-xs">
                                                 Klik <strong>Refresh Daftar</strong> untuk memuat data akun dari Firebase.
                                             </td>
                                         </tr>
@@ -3836,9 +3834,9 @@
         // ==========================================
         window.switchTab = (tabName) => {
             if (tabName === 'security') {
-                const session = getSavedSessionUser();
+                const session = typeof getSavedSessionUser === 'function' ? getSavedSessionUser() : null;
                 if (!session || session.mode !== 'admin') {
-                    showToast('Hanya Admin yang bisa membuka menu Akun & PIN.', 'warning');
+                    if (typeof showToast === 'function') showToast('Hanya Admin yang bisa membuka menu Akun & PIN.', 'warning');
                     return;
                 }
             }
@@ -4100,6 +4098,15 @@
             inp.type = inp.type === 'password' ? 'text' : 'password';
         };
 
+        function applyRoleVisibility() {
+            const session = getSavedSessionUser();
+            const isAdmin = Boolean(session && session.mode === 'admin');
+            const topSecBtn = document.getElementById('top-nav-security');
+            const railSecBtn = document.getElementById('rail-nav-security');
+            if (topSecBtn) topSecBtn.classList.toggle('hidden', !isAdmin);
+            if (railSecBtn) railSecBtn.classList.toggle('hidden', !isAdmin);
+        }
+
         function unlockGateUI(userObj, remember) {
             const serialized = JSON.stringify(userObj);
             if (remember) {
@@ -4124,15 +4131,6 @@
             const pinInp = document.getElementById('guild-pin-input');
             if (pinInp) pinInp.value = '';
             applyRoleVisibility();
-        }
-
-        function applyRoleVisibility() {
-            const session = getSavedSessionUser();
-            const isAdmin = Boolean(session && session.mode === 'admin');
-            const topSecBtn = document.getElementById('top-nav-security');
-            const railSecBtn = document.getElementById('rail-nav-security');
-            if (topSecBtn) topSecBtn.classList.toggle('hidden', !isAdmin);
-            if (railSecBtn) railSecBtn.classList.toggle('hidden', !isAdmin);
         }
 
         window.verifyGuildPin = async (e) => {
@@ -4232,7 +4230,7 @@
                     ok: true,
                     mode: 'member',
                     discord_id: matchedKey,
-                    name: matchedAcc.game_uuid || enteredUuid
+                    name: matchedAcc.nickname || matchedAcc.game_uuid || enteredUuid
                 }, remember);
                 showToast(`Selamat datang, ${matchedAcc.game_uuid || enteredUuid}!`, 'success');
             } catch (err) {
@@ -4340,7 +4338,7 @@
             if (!tbody) return;
 
             const fbBase = getSecurityFbBaseUrl();
-            tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400 text-xs">Memuat data akun...</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400 text-xs">Memuat data akun...</td></tr>`;
 
             try {
                 let entries = [];
@@ -4351,6 +4349,7 @@
                         entries = Object.entries(data).map(([id, acc]) => ({
                             discord_id: id,
                             uuid: acc.game_uuid || '-',
+                            nickname: acc.nickname || '-',
                             locked: !!acc.is_locked
                         }));
                     }
@@ -4360,14 +4359,15 @@
                 }
 
                 if (!entries || entries.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-400 text-xs">Belum ada akun terdaftar. Isi form di samping untuk menambahkan.</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">Belum ada akun terdaftar. Isi form di samping untuk menambahkan.</td></tr>`;
                     return;
                 }
 
                 tbody.innerHTML = entries.map(acc => `
                     <tr class="hover:bg-white/5 transition">
                         <td class="py-2.5 px-2.5 font-mono text-slate-300">${escapeHtml(acc.discord_id)}</td>
-                        <td class="py-2.5 px-2.5 font-mono font-bold text-white">${escapeHtml(acc.uuid)}</td>
+                        <td class="py-2.5 px-2.5 font-mono text-slate-200">${escapeHtml(acc.uuid)}</td>
+                        <td class="py-2.5 px-2.5 font-mono font-bold text-white">${escapeHtml(acc.nickname || '-')}</td>
                         <td class="py-2.5 px-2.5 text-center">
                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${acc.locked ? 'bg-[#DC2626]/20 text-[#EF4444]' : 'bg-[#10B981]/20 text-[#10B981]'}">
                                 ${acc.locked ? 'TERKUNCI' : 'TERBUKA'}
@@ -4401,7 +4401,7 @@
 
             const discordId = document.getElementById('sec-discord-id').value.trim();
             const uuidNick = document.getElementById('sec-uuid-nick').value.trim();
-            const nickname = (document.getElementById('sec-nickname')?.value || '').trim();
+            const nickname = document.getElementById('sec-nickname') ? document.getElementById('sec-nickname').value.trim() : '';
             const pin = document.getElementById('sec-pin').value.trim();
             const isLocked = document.getElementById('sec-lock-toggle').checked;
 
