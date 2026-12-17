@@ -1213,6 +1213,17 @@
                                 </div>
 
                                 <div>
+                                    <label for="sec-nickname" class="block text-xs font-bold text-slate-300 mb-1.5">
+                                        Nickname In-Game (Opsional, untuk Login Cepat)
+                                    </label>
+                                    <input type="text" id="sec-nickname" placeholder="Contoh: Steve_PROX"
+                                        class="w-full px-3.5 py-2.5 rounded-xl bento-subcard font-mono text-xs font-bold text-white focus:outline-none focus:border-[#DC2626]">
+                                    <p class="text-[10px] text-slate-500 mt-1">
+                                        Pisahkan nickname dari UUID agar bot Discord tetap aman dan login lebih mudah.
+                                    </p>
+                                </div>
+
+                                <div>
                                     <label for="sec-pin" class="block text-xs font-bold text-slate-300 mb-1.5">
                                         PIN Keamanan (6 Digit Angka)
                                     </label>
@@ -3824,6 +3835,13 @@
         // 8. NAVIGATION & AUDIO SYSTEM
         // ==========================================
         window.switchTab = (tabName) => {
+            if (tabName === 'security') {
+                const session = getSavedSessionUser();
+                if (!session || session.mode !== 'admin') {
+                    showToast('Hanya Admin yang bisa membuka menu Akun & PIN.', 'warning');
+                    return;
+                }
+            }
             const tabs = ['bosses', 'calc', 'reg', 'market', 'security'];
             const topActive = 'px-4 sm:px-5 py-2 rounded-full text-xs font-bold transition-all bg-[#DC2626] text-white shadow-prox-glow whitespace-nowrap';
             const topInactive = 'px-4 sm:px-5 py-2 rounded-full text-xs font-semibold transition-all text-slate-300 hover:text-white whitespace-nowrap';
@@ -4068,6 +4086,7 @@
                     saveConfig();
                 }
                 lockEl.classList.add('hidden');
+                applyRoleVisibility();
             } else {
                 lockEl.classList.remove('hidden');
                 const uuidInp = document.getElementById('guild-uuid-input');
@@ -4104,6 +4123,16 @@
             }
             const pinInp = document.getElementById('guild-pin-input');
             if (pinInp) pinInp.value = '';
+            applyRoleVisibility();
+        }
+
+        function applyRoleVisibility() {
+            const session = getSavedSessionUser();
+            const isAdmin = Boolean(session && session.mode === 'admin');
+            const topSecBtn = document.getElementById('top-nav-security');
+            const railSecBtn = document.getElementById('rail-nav-security');
+            if (topSecBtn) topSecBtn.classList.toggle('hidden', !isAdmin);
+            if (railSecBtn) railSecBtn.classList.toggle('hidden', !isAdmin);
         }
 
         window.verifyGuildPin = async (e) => {
@@ -4171,7 +4200,8 @@
                 for (const [key, acc] of Object.entries(data)) {
                     if (!acc) continue;
                     const accUuid = String(acc.game_uuid || '').trim().toLowerCase();
-                    if (key.toLowerCase() === target || accUuid === target) {
+                    const accNick = String(acc.nickname || '').trim().toLowerCase();
+                    if (key.toLowerCase() === target || accUuid === target || (accNick && accNick === target)) {
                         matchedKey = key;
                         matchedAcc = acc;
                         break;
@@ -4371,6 +4401,7 @@
 
             const discordId = document.getElementById('sec-discord-id').value.trim();
             const uuidNick = document.getElementById('sec-uuid-nick').value.trim();
+            const nickname = (document.getElementById('sec-nickname')?.value || '').trim();
             const pin = document.getElementById('sec-pin').value.trim();
             const isLocked = document.getElementById('sec-lock-toggle').checked;
 
@@ -4389,6 +4420,7 @@
                     body: JSON.stringify({
                         discord_id: discordId,
                         game_uuid: uuidNick,
+                        nickname: nickname,
                         pin_hash: pinHash,
                         is_locked: isLocked,
                         failed_attempts: 0,
