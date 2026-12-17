@@ -9,6 +9,7 @@
     <meta name="apple-mobile-web-app-title" content="PROX Hub">
     <title>PROX — Dungeon &amp; Economy Hub</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bcryptjs@2.4.3/dist/bcrypt.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -138,18 +139,29 @@
                 </span>
                 <h2 class="font-serif text-3xl font-bold text-white tracking-tight">PROX Hub Gate</h2>
                 <p class="text-xs text-slate-400 mt-1.5 max-w-xs leading-relaxed">
-                    Masukkan PIN / Kata Sandi Guild untuk membuka Boss Timer, Kalkulator Ekonomi, dan Bursa Harga.
+                    Masuk menggunakan <strong class="text-white">UUID / Nickname akun game</strong> dan <strong class="text-white">PIN 6 digit</strong> yang terdaftar di Firebase (<code>member_security</code>).
                 </p>
             </div>
 
-            <form onsubmit="verifyGuildPin(event)" class="relative z-10 space-y-4 text-left">
+            <form onsubmit="verifyGuildPin(event)" class="relative z-10 space-y-3.5 text-left">
+                <div>
+                    <label for="guild-uuid-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+                        UUID / Nickname Akun Game
+                    </label>
+                    <input type="text" id="guild-uuid-input" autocomplete="username" placeholder="Contoh: Steve_PROX atau UUID..."
+                        class="w-full px-4 py-3 rounded-2xl bento-subcard font-mono text-xs sm:text-sm font-bold text-white placeholder:font-sans placeholder:font-normal placeholder:text-slate-500 focus:outline-none focus:border-[#DC2626]">
+                    <p class="text-[10px] text-slate-500 mt-1">
+                        Kosongkan hanya jika login menggunakan PIN Admin cadangan.
+                    </p>
+                </div>
+
                 <div>
                     <label for="guild-pin-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1.5">
-                        PIN / Password Guild
+                        PIN 6 Digit (atau PIN Admin)
                     </label>
                     <div class="relative">
-                        <input type="password" id="guild-pin-input" autocomplete="off" required placeholder="Masukkan PIN rahasia..."
-                            class="w-full pl-4 pr-12 py-3.5 rounded-2xl bento-subcard text-center font-mono text-base font-extrabold tracking-[0.2em] text-white placeholder:tracking-normal placeholder:font-sans placeholder:font-normal placeholder:text-slate-500 focus:outline-none focus:border-[#DC2626]">
+                        <input type="password" id="guild-pin-input" autocomplete="current-password" required placeholder="••••••"
+                            class="w-full pl-4 pr-12 py-3.5 rounded-2xl bento-subcard text-center font-mono text-base font-extrabold tracking-[0.25em] text-white placeholder:tracking-normal placeholder:font-sans placeholder:font-normal placeholder:text-slate-500 focus:outline-none focus:border-[#DC2626]">
                         <button type="button" onclick="togglePinVisibility()" title="Tampilkan / Sembunyikan PIN"
                             class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition">
                             <svg id="pin-eye-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -159,18 +171,18 @@
                         </button>
                     </div>
                     <p id="guild-pin-error" class="hidden text-[11px] font-semibold text-[#EF4444] mt-2 text-center">
-                        PIN salah! Silakan cek kembali kode akses dari ketua guild.
+                        UUID / Nickname tidak ditemukan atau PIN salah!
                     </p>
                 </div>
 
-                <label class="flex items-center justify-center gap-2 cursor-pointer select-none">
+                <label class="flex items-center justify-center gap-2 cursor-pointer select-none pt-0.5">
                     <input type="checkbox" id="guild-pin-remember" checked class="w-4 h-4 accent-[#DC2626] rounded">
-                    <span class="text-xs text-slate-300">Ingat perangkat ini (tidak perlu ketik ulang)</span>
+                    <span class="text-xs text-slate-300">Ingat perangkat ini (tidak perlu login ulang)</span>
                 </label>
 
-                <button type="submit"
+                <button type="submit" id="guild-login-btn"
                     class="w-full py-3.5 px-5 rounded-full bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-extrabold uppercase tracking-wider shadow-prox-glow transition active:scale-[0.98]">
-                    Buka Akses Dashboard
+                    Masuk ke Dashboard
                 </button>
             </form>
 
@@ -226,6 +238,10 @@
                     class="px-4 sm:px-5 py-2 rounded-full text-xs font-semibold transition-all text-slate-300 hover:text-white whitespace-nowrap flex items-center gap-1.5">
                     <span>Black Market</span>
                     <span class="text-[9px] font-mono uppercase px-1.5 py-0.2 rounded-full bg-white/10 text-slate-300">Soon</span>
+                </button>
+                <button id="top-nav-security" onclick="switchTab('security')"
+                    class="px-4 sm:px-5 py-2 rounded-full text-xs font-semibold transition-all text-slate-300 hover:text-white whitespace-nowrap flex items-center gap-1.5">
+                    <span>Akun &amp; PIN</span>
                 </button>
             </nav>
 
@@ -338,6 +354,13 @@
                             <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
                             <line x1="3" y1="6" x2="21" y2="6"></line>
                             <path d="M16 10a4 4 0 0 1-8 0"></path>
+                        </svg>
+                    </button>
+
+                    <button id="rail-nav-security" onclick="switchTab('security')" title="Akun, UUID/Nick &amp; PIN"
+                        class="w-11 h-11 rounded-full text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center transition">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
                         </svg>
                     </button>
 
@@ -1147,6 +1170,102 @@
                                 class="px-6 py-3 rounded-full text-xs sm:text-sm font-bold bg-[#DC2626] hover:bg-[#B91C1C] text-white shadow-prox-glow transition">
                                 Kembali ke Boss Timer
                             </button>
+                        </div>
+                    </div>
+                </div>
+
+
+                <!-- =============================================================== -->
+                <!-- TAB 5: PENGATURAN AKUN, UUID / NICK & PIN (SYNC FIREBASE)       -->
+                <!-- =============================================================== -->
+                <div id="view-security" class="hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                        <!-- Form Pengaturan Akun & PIN -->
+                        <div class="lg:col-span-5 bento-card rounded-[28px] p-5 sm:p-6 space-y-5">
+                            <div class="border-b border-white/10 pb-3.5">
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-[#DC2626]/20 text-[#EF4444] border border-[#DC2626]/35">
+                                    PHASE 2 SECURITY
+                                </span>
+                                <h2 class="text-lg font-extrabold text-white mt-2">Atur UUID / Nick &amp; PIN</h2>
+                                <p class="text-xs text-slate-400 mt-0.5">
+                                    Data tersimpan ke Firebase Realtime Database (<code>member_security</code>) dan langsung sinkron dengan Bot Discord &amp; Mod Minecraft.
+                                </p>
+                            </div>
+
+                            <form onsubmit="saveSecurityAccount(event)" class="space-y-4">
+                                <div>
+                                    <label for="sec-discord-id" class="block text-xs font-bold text-slate-300 mb-1.5">
+                                        Discord User ID (atau ID Unik Akun)
+                                    </label>
+                                    <input type="text" id="sec-discord-id" required placeholder="Contoh: 123456789012345678"
+                                        class="w-full px-3.5 py-2.5 rounded-xl bento-subcard font-mono text-xs font-bold text-white focus:outline-none focus:border-[#DC2626]">
+                                    <p class="text-[10px] text-slate-400 mt-1">
+                                        Pakai Discord User ID agar langsung nyambung dengan perintah <code>/lock</code> &amp; <code>/unlock</code> di Discord.
+                                    </p>
+                                </div>
+
+                                <div>
+                                    <label for="sec-uuid-nick" class="block text-xs font-bold text-slate-300 mb-1.5">
+                                        UUID atau Nickname Akun Game
+                                    </label>
+                                    <input type="text" id="sec-uuid-nick" required placeholder="Contoh: 550e8400-e29b-... atau Steve_PROX"
+                                        class="w-full px-3.5 py-2.5 rounded-xl bento-subcard font-mono text-xs font-bold text-white focus:outline-none focus:border-[#DC2626]">
+                                </div>
+
+                                <div>
+                                    <label for="sec-pin" class="block text-xs font-bold text-slate-300 mb-1.5">
+                                        PIN Keamanan (6 Digit Angka)
+                                    </label>
+                                    <input type="password" id="sec-pin" maxlength="6" pattern="\d{6}" required placeholder="••••••"
+                                        class="w-full px-3.5 py-2.5 rounded-xl bento-subcard font-mono text-center text-base font-extrabold tracking-[0.4em] text-white focus:outline-none focus:border-[#DC2626]">
+                                </div>
+
+                                <div>
+                                    <label class="flex items-center gap-2 cursor-pointer select-none">
+                                        <input type="checkbox" id="sec-lock-toggle" class="w-4 h-4 accent-[#DC2626] rounded">
+                                        <span class="text-xs font-semibold text-slate-300">Kunci akun sekarang (tolak login saat aktif)</span>
+                                    </label>
+                                </div>
+
+                                <button type="submit"
+                                    class="w-full py-3 px-4 rounded-full bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-extrabold uppercase tracking-wider shadow-prox-glow transition">
+                                    Simpan Akun &amp; PIN ke Firebase
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Tabel Daftar Akun Terdaftar -->
+                        <div class="lg:col-span-7 bento-card rounded-[28px] p-5 sm:p-6 space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3.5">
+                                <div>
+                                    <h3 class="text-base font-bold text-white">Daftar Akun Terdaftar</h3>
+                                    <p class="text-xs text-slate-400">Live dari endpoint <code>/api/members</code> / Firebase RTDB</p>
+                                </div>
+                                <button type="button" onclick="loadSecurityAccounts()"
+                                    class="px-3.5 py-1.5 rounded-full bento-subcard hover:border-white/25 text-xs font-semibold text-slate-200 transition">
+                                    Refresh Daftar
+                                </button>
+                            </div>
+
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse min-w-[520px]">
+                                    <thead>
+                                        <tr class="border-b border-white/10 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                            <th class="py-2.5 px-2.5">Discord / ID</th>
+                                            <th class="py-2.5 px-2.5">UUID / Nick</th>
+                                            <th class="py-2.5 px-2.5 text-center">Status</th>
+                                            <th class="py-2.5 px-2.5 text-center">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="sec-accounts-tbody" class="divide-y divide-white/5 text-xs">
+                                        <tr>
+                                            <td colspan="4" class="py-8 text-center text-slate-400 text-xs">
+                                                Klik <strong>Refresh Daftar</strong> untuk memuat data akun dari Firebase.
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -3705,7 +3824,7 @@
         // 8. NAVIGATION & AUDIO SYSTEM
         // ==========================================
         window.switchTab = (tabName) => {
-            const tabs = ['bosses', 'calc', 'reg', 'market'];
+            const tabs = ['bosses', 'calc', 'reg', 'market', 'security'];
             const topActive = 'px-4 sm:px-5 py-2 rounded-full text-xs font-bold transition-all bg-[#DC2626] text-white shadow-prox-glow whitespace-nowrap';
             const topInactive = 'px-4 sm:px-5 py-2 rounded-full text-xs font-semibold transition-all text-slate-300 hover:text-white whitespace-nowrap';
 
@@ -3744,6 +3863,8 @@
                 renderSplitLoot();
             } else if (tabName === 'reg') {
                 renderRegulations();
+            } else if (tabName === 'security') {
+                loadSecurityAccounts();
             }
         };
 
@@ -3922,23 +4043,35 @@
         }
 
         // ==========================================
-        // 10. GUILD PIN ACCESS GATE
+        // 10. GUILD LOGIN GATE (UUID/NICK + PIN 6 DIGIT + FALLBACK ADMIN)
         // ==========================================
-        // Ubah nilai GUILD_ACCESS_PIN di bawah ini jika ingin mengganti PIN/Password guild
         const GUILD_ACCESS_PIN = 'PRX#9482-ETH!';
-        const STORAGE_PIN_AUTH_KEY = 'prox_guild_unlocked_v2';
+        const STORAGE_PIN_AUTH_KEY = 'prox_guild_unlocked_v3';
+
+        function getSavedSessionUser() {
+            try {
+                const raw = localStorage.getItem(STORAGE_PIN_AUTH_KEY) || sessionStorage.getItem(STORAGE_PIN_AUTH_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                return null;
+            }
+        }
 
         function checkGuildLockStatus() {
             const lockEl = document.getElementById('guild-lock-screen');
             if (!lockEl) return;
 
-            const savedToken = localStorage.getItem(STORAGE_PIN_AUTH_KEY) || sessionStorage.getItem(STORAGE_PIN_AUTH_KEY);
-            if (savedToken === GUILD_ACCESS_PIN) {
+            const session = getSavedSessionUser();
+            if (session && session.ok) {
+                if (session.name) {
+                    appConfig.playerName = session.name;
+                    saveConfig();
+                }
                 lockEl.classList.add('hidden');
             } else {
                 lockEl.classList.remove('hidden');
-                const inp = document.getElementById('guild-pin-input');
-                if (inp) setTimeout(() => inp.focus(), 100);
+                const uuidInp = document.getElementById('guild-uuid-input');
+                if (uuidInp) setTimeout(() => uuidInp.focus(), 100);
             }
         }
 
@@ -3948,35 +4081,137 @@
             inp.type = inp.type === 'password' ? 'text' : 'password';
         };
 
-        window.verifyGuildPin = (e) => {
-            e.preventDefault();
-            const inp = document.getElementById('guild-pin-input');
-            const errEl = document.getElementById('guild-pin-error');
-            const rememberEl = document.getElementById('guild-pin-remember');
-            if (!inp) return;
-
-            const entered = inp.value.trim();
-            if (entered === GUILD_ACCESS_PIN) {
-                if (errEl) errEl.classList.add('hidden');
-                if (rememberEl && rememberEl.checked) {
-                    localStorage.setItem(STORAGE_PIN_AUTH_KEY, GUILD_ACCESS_PIN);
-                } else {
-                    sessionStorage.setItem(STORAGE_PIN_AUTH_KEY, GUILD_ACCESS_PIN);
-                }
-                const lockEl = document.getElementById('guild-lock-screen');
-                if (lockEl) {
-                    lockEl.style.opacity = '0';
-                    setTimeout(() => {
-                        lockEl.classList.add('hidden');
-                        lockEl.style.opacity = '1';
-                    }, 250);
-                }
-                inp.value = '';
-                showToast('Akses Guild berhasil dibuka. Selamat berburu!', 'success');
+        function unlockGateUI(userObj, remember) {
+            const serialized = JSON.stringify(userObj);
+            if (remember) {
+                localStorage.setItem(STORAGE_PIN_AUTH_KEY, serialized);
             } else {
-                if (errEl) errEl.classList.remove('hidden');
-                inp.value = '';
-                inp.focus();
+                sessionStorage.setItem(STORAGE_PIN_AUTH_KEY, serialized);
+            }
+
+            if (userObj.name) {
+                appConfig.playerName = userObj.name;
+                saveConfig();
+            }
+
+            const lockEl = document.getElementById('guild-lock-screen');
+            if (lockEl) {
+                lockEl.style.opacity = '0';
+                setTimeout(() => {
+                    lockEl.classList.add('hidden');
+                    lockEl.style.opacity = '1';
+                }, 250);
+            }
+            const pinInp = document.getElementById('guild-pin-input');
+            if (pinInp) pinInp.value = '';
+        }
+
+        window.verifyGuildPin = async (e) => {
+            e.preventDefault();
+            const uuidInp = document.getElementById('guild-uuid-input');
+            const pinInp = document.getElementById('guild-pin-input');
+            const errEl = document.getElementById('guild-pin-error');
+            const btn = document.getElementById('guild-login-btn');
+            const remember = Boolean(document.getElementById('guild-pin-remember')?.checked);
+            if (!pinInp) return;
+
+            const showErr = (msg) => {
+                if (errEl) {
+                    errEl.textContent = msg;
+                    errEl.classList.remove('hidden');
+                }
+            };
+
+            if (errEl) errEl.classList.add('hidden');
+            const enteredUuid = (uuidInp ? uuidInp.value : '').trim();
+            const enteredPin = pinInp.value.trim();
+
+            // 1. Fallback login Admin menggunakan PIN cadangan
+            if (enteredPin === GUILD_ACCESS_PIN) {
+                unlockGateUI({ ok: true, mode: 'admin', name: enteredUuid || appConfig.playerName || 'Admin' }, remember);
+                showToast('Akses Admin dibuka. Selamat datang!', 'success');
+                return;
+            }
+
+            // 2. Login member menggunakan UUID / Nickname + PIN 6 digit (dicek ke Firebase member_security)
+            if (!enteredUuid) {
+                showErr('Masukkan UUID / Nickname akun game kamu, atau gunakan PIN Admin cadangan.');
+                return;
+            }
+
+            if (!/^\d{6}$/.test(enteredPin)) {
+                showErr('PIN akun harus berupa 6 digit angka.');
+                return;
+            }
+
+            const fbBase = (appConfig && appConfig.firebaseUrl ? appConfig.firebaseUrl : '').trim().replace(/\/+$/, '');
+            if (!fbBase) {
+                showErr('URL Firebase belum diatur di browser ini. Masuk dulu pakai PIN Admin untuk mengisi Cloud Sync.');
+                return;
+            }
+
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'Memeriksa Akun...';
+            }
+
+            try {
+                const res = await fetch(`${fbBase}/member_security.json`, { cache: 'no-store' });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const data = await res.json();
+                if (!data || data.error) {
+                    showErr('Data member_security belum tersedia di Firebase.');
+                    return;
+                }
+
+                const target = enteredUuid.toLowerCase();
+                let matchedKey = null;
+                let matchedAcc = null;
+
+                for (const [key, acc] of Object.entries(data)) {
+                    if (!acc) continue;
+                    const accUuid = String(acc.game_uuid || '').trim().toLowerCase();
+                    if (key.toLowerCase() === target || accUuid === target) {
+                        matchedKey = key;
+                        matchedAcc = acc;
+                        break;
+                    }
+                }
+
+                if (!matchedAcc) {
+                    showErr('UUID / Nickname tidak ditemukan di database.');
+                    return;
+                }
+
+                if (matchedAcc.is_locked) {
+                    showErr('Akun ini sedang TERKUNCI (LOCK). Buka kunci dulu lewat Discord /unlock.');
+                    return;
+                }
+
+                const hash = String(matchedAcc.pin_hash || '');
+                const ok = hash ? dcodeIO.bcrypt.compareSync(enteredPin, hash) : false;
+
+                if (!ok) {
+                    showErr('PIN 6 digit salah! Silakan cek kembali.');
+                    pinInp.value = '';
+                    pinInp.focus();
+                    return;
+                }
+
+                unlockGateUI({
+                    ok: true,
+                    mode: 'member',
+                    discord_id: matchedKey,
+                    name: matchedAcc.game_uuid || enteredUuid
+                }, remember);
+                showToast(`Selamat datang, ${matchedAcc.game_uuid || enteredUuid}!`, 'success');
+            } catch (err) {
+                showErr('Gagal terhubung ke Firebase. Cek koneksi atau URL database.');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = 'Masuk ke Dashboard';
+                }
             }
         };
 
@@ -3986,11 +4221,10 @@
             const lockEl = document.getElementById('guild-lock-screen');
             if (lockEl) {
                 lockEl.classList.remove('hidden');
-                const inp = document.getElementById('guild-pin-input');
-                if (inp) {
-                    inp.value = '';
-                    setTimeout(() => inp.focus(), 100);
-                }
+                const uuidInp = document.getElementById('guild-uuid-input');
+                const pinInp = document.getElementById('guild-pin-input');
+                if (pinInp) pinInp.value = '';
+                if (uuidInp) setTimeout(() => uuidInp.focus(), 100);
             }
             showToast('Halaman dikunci kembali.', 'info');
         };
@@ -4062,6 +4296,143 @@
                 `Bagian / Orang : ${formatVirmora(perMember)}`
             ];
             copyTextToClipboard(lines.join('\n'), 'Laporan Split Loot berhasil disalin ke clipboard.');
+        };
+
+        // ==========================================
+        // 12. MANAJEMEN AKUN, UUID/NICK & PIN (FIREBASE)
+        // ==========================================
+        function getSecurityFbBaseUrl() {
+            return (appConfig && appConfig.firebaseUrl ? appConfig.firebaseUrl : '').trim().replace(/\/+$/, '');
+        }
+
+        window.loadSecurityAccounts = async () => {
+            const tbody = document.getElementById('sec-accounts-tbody');
+            if (!tbody) return;
+
+            const fbBase = getSecurityFbBaseUrl();
+            tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400 text-xs">Memuat data akun...</td></tr>`;
+
+            try {
+                let entries = [];
+                if (fbBase) {
+                    const res = await fetch(`${fbBase}/member_security.json`, { cache: 'no-store' });
+                    const data = await res.json();
+                    if (data && !data.error) {
+                        entries = Object.entries(data).map(([id, acc]) => ({
+                            discord_id: id,
+                            uuid: acc.game_uuid || '-',
+                            locked: !!acc.is_locked
+                        }));
+                    }
+                } else {
+                    const res = await fetch('/api/members', { cache: 'no-store' });
+                    if (res.ok) entries = await res.json();
+                }
+
+                if (!entries || entries.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-400 text-xs">Belum ada akun terdaftar. Isi form di samping untuk menambahkan.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = entries.map(acc => `
+                    <tr class="hover:bg-white/5 transition">
+                        <td class="py-2.5 px-2.5 font-mono text-slate-300">${escapeHtml(acc.discord_id)}</td>
+                        <td class="py-2.5 px-2.5 font-mono font-bold text-white">${escapeHtml(acc.uuid)}</td>
+                        <td class="py-2.5 px-2.5 text-center">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${acc.locked ? 'bg-[#DC2626]/20 text-[#EF4444]' : 'bg-[#10B981]/20 text-[#10B981]'}">
+                                ${acc.locked ? 'TERKUNCI' : 'TERBUKA'}
+                            </span>
+                        </td>
+                        <td class="py-2.5 px-2.5 text-center space-x-1.5">
+                            <button type="button" onclick="toggleAccountLock('${escapeHtml(acc.discord_id)}', ${!acc.locked})"
+                                class="px-2.5 py-1 rounded-full bento-subcard hover:border-white/25 text-[10px] font-bold text-slate-200 transition">
+                                ${acc.locked ? 'Buka' : 'Kunci'}
+                            </button>
+                            <button type="button" onclick="deleteSecurityAccount('${escapeHtml(acc.discord_id)}')"
+                                class="px-2 py-1 rounded-full bento-subcard hover:text-[#EF4444] text-[10px] font-bold text-slate-400 transition">
+                                Hapus
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-[#EF4444] text-xs">Gagal memuat data. Pastikan URL Firebase sudah diisi di Cloud Sync.</td></tr>`;
+            }
+        };
+
+        window.saveSecurityAccount = async (e) => {
+            e.preventDefault();
+            const fbBase = getSecurityFbBaseUrl();
+            if (!fbBase) {
+                showToast('Isi dulu Firebase Realtime Database URL di menu Atur Cloud & Room!', 'warning');
+                openCloudModal();
+                return;
+            }
+
+            const discordId = document.getElementById('sec-discord-id').value.trim();
+            const uuidNick = document.getElementById('sec-uuid-nick').value.trim();
+            const pin = document.getElementById('sec-pin').value.trim();
+            const isLocked = document.getElementById('sec-lock-toggle').checked;
+
+            if (!/^\d{6}$/.test(pin)) {
+                showToast('PIN harus tepat 6 digit angka!', 'warning');
+                return;
+            }
+
+            try {
+                const salt = dcodeIO.bcrypt.genSaltSync(10);
+                const pinHash = dcodeIO.bcrypt.hashSync(pin, salt);
+
+                const res = await fetch(`${fbBase}/member_security/${encodeURIComponent(discordId)}.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        discord_id: discordId,
+                        game_uuid: uuidNick,
+                        pin_hash: pinHash,
+                        is_locked: isLocked,
+                        failed_attempts: 0,
+                        locked_until: 0
+                    })
+                });
+
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                document.getElementById('sec-pin').value = '';
+                showToast(`Akun ${uuidNick} & PIN berhasil disimpan ke Firebase!`, 'success');
+                loadSecurityAccounts();
+            } catch (err) {
+                showToast('Gagal menyimpan ke Firebase. Cek URL & Rules member_security.', 'danger');
+            }
+        };
+
+        window.toggleAccountLock = async (discordId, nextLocked) => {
+            const fbBase = getSecurityFbBaseUrl();
+            if (!fbBase) return;
+            try {
+                await fetch(`${fbBase}/member_security/${encodeURIComponent(discordId)}.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ is_locked: nextLocked })
+                });
+                showToast(`Status akun diubah menjadi ${nextLocked ? 'TERKUNCI' : 'TERBUKA'}.`, 'info');
+                loadSecurityAccounts();
+            } catch (err) {
+                showToast('Gagal mengubah status lock.', 'danger');
+            }
+        };
+
+        window.deleteSecurityAccount = async (discordId) => {
+            const fbBase = getSecurityFbBaseUrl();
+            if (!fbBase) return;
+            try {
+                await fetch(`${fbBase}/member_security/${encodeURIComponent(discordId)}.json`, {
+                    method: 'DELETE'
+                });
+                showToast('Akun dihapus dari database.', 'info');
+                loadSecurityAccounts();
+            } catch (err) {
+                showToast('Gagal menghapus akun.', 'danger');
+            }
         };
 
         document.addEventListener('DOMContentLoaded', () => {
