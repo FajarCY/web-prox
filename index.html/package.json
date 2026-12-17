@@ -1,9 +1,8 @@
 {
-  "name": "web-prox",
+  "name": "security-bot-vercel",
   "version": "1.0.0",
-  "type": "module",
   "dependencies": {
     "bcryptjs": "^2.4.3",
-    "discord-interactions": "^4.1.0"
+    "discord-interactions": "^4.0.0"
   }
 }
