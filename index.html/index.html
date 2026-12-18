@@ -202,52 +202,52 @@
         <!-- =================================================================== -->
         <!-- TOP FLOATING NAVIGATION HEADER                                      -->
         <!-- =================================================================== -->
-        <header class="px-4 sm:px-8 pt-5 pb-4 flex flex-wrap xl:flex-nowrap items-center justify-between gap-4 border-b border-white/10">
-            <div class="flex items-center gap-3.5">
-                <div class="w-11 h-11 rounded-2xl bg-[#090B0F] border border-white/15 flex items-center justify-center p-2 shadow-lg">
+        <header class="px-4 sm:px-6 pt-5 pb-4 flex flex-wrap xl:flex-nowrap items-center justify-between gap-3 border-b border-white/10">
+            <div class="flex items-center gap-3 shrink-0 whitespace-nowrap">
+                <div class="w-10 h-10 rounded-2xl bg-[#090B0F] border border-white/15 flex items-center justify-center p-2 shadow-lg shrink-0">
                     <svg viewBox="0 0 100 84" class="w-full h-full">
                         <polygon points="8,36 28,36 42,50 32,60" fill="#DC2626"/>
                         <polygon points="48,66 64,66 84,84 64,84" fill="#DC2626"/>
                         <path d="M8,6 H66 C82,6 92,16 92,30 C92,44 82,54 66,54 H48 L22,80 H4 L36,48 C40,44 45,42 52,42 H65 C72,42 77,37 77,30 C77,23 72,18 65,18 H20 Z" fill="#FFFFFF"/>
                     </svg>
                 </div>
-                <div>
+                <div class="whitespace-nowrap">
                     <div class="flex items-center gap-2">
-                        <span class="font-extrabold text-sm sm:text-base tracking-[0.18em] uppercase text-white">P R O X</span>
+                        <span class="font-extrabold text-sm sm:text-base tracking-[0.22em] uppercase text-white whitespace-nowrap">PROX</span>
                         <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-[#DC2626]/20 text-[#EF4444] border border-[#DC2626]/35">HUB</span>
                     </div>
-                    <span class="text-[11px] text-slate-400 tracking-wide block">Dungeon &amp; Economy Studio</span>
+                    <span class="text-[11px] text-slate-400 tracking-wide block whitespace-nowrap">Dungeon &amp; Economy Studio</span>
                 </div>
             </div>
 
             <!-- Center Floating Pill Nav Bar -->
             <nav aria-label="Navigasi Utama" class="pill-dock rounded-full p-1.5 flex items-center gap-1 overflow-x-auto max-w-full order-3 xl:order-2 w-full xl:w-auto shrink-0 justify-between sm:justify-center">
                 <button id="top-nav-bosses" onclick="switchTab('bosses')"
-                    class="px-4 sm:px-5 py-2 rounded-full text-xs font-bold transition-all bg-[#DC2626] text-white shadow-prox-glow whitespace-nowrap">
+                    class="px-3 sm:px-4 py-2 rounded-full text-xs font-bold transition-all bg-[#DC2626] text-white shadow-prox-glow whitespace-nowrap">
                     Boss Timer
                 </button>
                 <button id="top-nav-calc" onclick="switchTab('calc')"
-                    class="px-4 sm:px-5 py-2 rounded-full text-xs font-semibold transition-all text-slate-300 hover:text-white whitespace-nowrap">
+                    class="px-3 sm:px-4 py-2 rounded-full text-xs font-semibold transition-all text-slate-300 hover:text-white whitespace-nowrap">
                     Kalkulator PROX
                 </button>
                 <button id="top-nav-reg" onclick="switchTab('reg')"
-                    class="px-4 sm:px-5 py-2 rounded-full text-xs font-semibold transition-all text-slate-300 hover:text-white whitespace-nowrap">
+                    class="px-3 sm:px-4 py-2 rounded-full text-xs font-semibold transition-all text-slate-300 hover:text-white whitespace-nowrap">
                     Regulasi &amp; Bursa
                 </button>
                 <button id="top-nav-market" onclick="switchTab('market')"
-                    class="px-4 sm:px-5 py-2 rounded-full text-xs font-semibold transition-all text-slate-300 hover:text-white whitespace-nowrap flex items-center gap-1.5">
+                    class="px-3 sm:px-4 py-2 rounded-full text-xs font-semibold transition-all text-slate-300 hover:text-white whitespace-nowrap flex items-center gap-1.5">
                     <span>Black Market</span>
                     <span class="text-[9px] font-mono uppercase px-1.5 py-0.2 rounded-full bg-white/10 text-slate-300">Soon</span>
                 </button>
                 <button id="top-nav-security" onclick="switchTab('security')"
-                    class="px-4 sm:px-5 py-2 rounded-full text-xs font-semibold transition-all text-slate-300 hover:text-white whitespace-nowrap flex items-center gap-1.5">
+                    class="px-3 sm:px-4 py-2 rounded-full text-xs font-semibold transition-all text-slate-300 hover:text-white whitespace-nowrap flex items-center gap-1.5">
                     <span>Akun &amp; PIN</span>
                 </button>
             </nav>
 
             <!-- Right Action Pill Group -->
-            <div class="flex items-center gap-2.5 order-2 xl:order-3 shrink-0">
-                <div class="hidden xl:flex items-center gap-2 px-3.5 py-2 rounded-full pill-dock text-xs">
+            <div class="flex items-center gap-2 order-2 xl:order-3 shrink-0">
+                <div class="hidden 2xl:flex items-center gap-2 px-3 py-2 rounded-full pill-dock text-xs whitespace-nowrap">
                     <span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
                     <span id="desktop-clock" class="font-mono font-bold text-white">00:00:00</span>
                     <span class="text-slate-400 text-[10px]">WIB</span>
@@ -294,7 +294,7 @@
                 </a>
 
                 <button onclick="openCloudModal()"
-                    class="pl-4 pr-1.5 py-1.5 rounded-full bg-[#090B0F] hover:bg-[#141720] border border-white/15 flex items-center gap-3 transition group">
+                    class="pl-3.5 pr-1.5 py-1.5 rounded-full bg-[#090B0F] hover:bg-[#141720] border border-white/15 flex items-center gap-2.5 transition group shrink-0 whitespace-nowrap">
                     <div class="text-left">
                         <span class="block text-[9px] uppercase tracking-wider text-slate-400 leading-none">Guild Room</span>
                         <span id="header-room-code" class="font-mono text-xs font-extrabold text-white">DUNGEON-01</span>
@@ -4023,8 +4023,8 @@
                 }
             }
             const tabs = ['bosses', 'calc', 'reg', 'market', 'security'];
-            const topActive = 'px-4 sm:px-5 py-2 rounded-full text-xs font-bold transition-all bg-[#DC2626] text-white shadow-prox-glow whitespace-nowrap';
-            const topInactive = 'px-4 sm:px-5 py-2 rounded-full text-xs font-semibold transition-all text-slate-300 hover:text-white whitespace-nowrap';
+            const topActive = 'px-3 sm:px-4 py-2 rounded-full text-xs font-bold transition-all bg-[#DC2626] text-white shadow-prox-glow whitespace-nowrap';
+            const topInactive = 'px-3 sm:px-4 py-2 rounded-full text-xs font-semibold transition-all text-slate-300 hover:text-white whitespace-nowrap';
 
             const railActive = 'w-11 h-11 rounded-full bg-[#DC2626] text-white shadow-prox-glow flex items-center justify-center transition';
             const railInactive = 'w-11 h-11 rounded-full text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center transition';
