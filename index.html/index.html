@@ -4336,74 +4336,21 @@
             const enteredUuid = (uuidInp ? uuidInp.value : '').trim();
             const enteredPin = pinInp.value.trim();
 
-            // 1. Fallback login Admin menggunakan PIN cadangan
-            if (enteredPin === GUILD_ACCESS_PIN) {
-                unlockGateUI({ ok: true, mode: 'admin', name: enteredUuid || appConfig.playerName || 'Admin' }, remember);
-                showToast('Akses Admin dibuka. Selamat datang!', 'success');
-                return;
-            }
-
-            // 2. Login member menggunakan UUID / Nickname + PIN 6 digit (dicek ke Firebase member_security)
-            if (!enteredUuid) {
-                showErr('Masukkan UUID / Nickname akun game kamu, atau gunakan PIN Admin cadangan.');
-                return;
-            }
-
-            if (!/^\d{6}$/.test(enteredPin)) {
-                showErr('PIN akun harus berupa 6 digit angka.');
-                return;
-            }
-
-            const fbBase = ((appConfig && appConfig.firebaseUrl ? appConfig.firebaseUrl : '') || 'https://sylavara-dea57-default-rtdb.asia-southeast1.firebasedatabase.app').trim().replace(/\/+$/, '');
-            if (!fbBase) {
-                showErr('URL Firebase belum diatur di browser ini. Masuk dulu pakai PIN Admin untuk mengisi Cloud Sync.');
-                return;
-            }
-
             if (btn) {
                 btn.disabled = true;
                 btn.textContent = 'Memeriksa Akun...';
             }
 
             try {
-                const res = await fetch(`${fbBase}/member_security.json`, { cache: 'no-store' });
-                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ uuid: enteredUuid, pin: enteredPin, remember })
+                });
                 const data = await res.json();
-                if (!data || data.error) {
-                    showErr('Data member_security belum tersedia di Firebase.');
-                    return;
-                }
 
-                const target = enteredUuid.toLowerCase();
-                let matchedKey = null;
-                let matchedAcc = null;
-
-                for (const [key, acc] of Object.entries(data)) {
-                    if (!acc) continue;
-                    const accUuid = String(acc.game_uuid || '').trim().toLowerCase();
-                    const accNick = String(acc.nickname || '').trim().toLowerCase();
-                    if (key.toLowerCase() === target || accUuid === target || (accNick && accNick === target)) {
-                        matchedKey = key;
-                        matchedAcc = acc;
-                        break;
-                    }
-                }
-
-                if (!matchedAcc) {
-                    showErr('UUID / Nickname tidak ditemukan di database.');
-                    return;
-                }
-
-                if (matchedAcc.is_locked) {
-                    showErr('Akun ini sedang TERKUNCI (LOCK). Buka kunci dulu lewat Discord /unlock.');
-                    return;
-                }
-
-                const hash = String(matchedAcc.pin_hash || '');
-                const ok = hash ? dcodeIO.bcrypt.compareSync(enteredPin, hash) : false;
-
-                if (!ok) {
-                    showErr('PIN 6 digit salah! Silakan cek kembali.');
+                if (!res.ok || !data.ok) {
+                    showErr(data.error || 'UUID / Nickname atau PIN salah!');
                     pinInp.value = '';
                     pinInp.focus();
                     return;
@@ -4411,13 +4358,13 @@
 
                 unlockGateUI({
                     ok: true,
-                    mode: matchedAcc.role === 'admin' ? 'admin' : 'member',
-                    discord_id: matchedKey,
-                    name: matchedAcc.nickname || matchedAcc.game_uuid || enteredUuid
+                    mode: data.mode,
+                    discord_id: data.discord_id || null,
+                    name: data.name
                 }, remember);
-                showToast(`Selamat datang, ${matchedAcc.nickname || matchedAcc.game_uuid || enteredUuid}!`, 'success');
+                showToast(`Selamat datang, ${data.name}!`, 'success');
             } catch (err) {
-                showErr('Gagal terhubung ke Firebase. Cek koneksi atau URL database.');
+                showErr('Gagal terhubung ke server login.');
             } finally {
                 if (btn) {
                     btn.disabled = false;
@@ -4426,7 +4373,8 @@
             }
         };
 
-        window.lockGuildSession = () => {
+        window.lockGuildSession = async () => {
+            try { await fetch('/api/login', { method: 'DELETE' }); } catch (e) {}
             localStorage.removeItem(STORAGE_PIN_AUTH_KEY);
             sessionStorage.removeItem(STORAGE_PIN_AUTH_KEY);
             const lockEl = document.getElementById('guild-lock-screen');
@@ -4439,7 +4387,7 @@
             }
             showToast('Halaman dikunci kembali.', 'info');
         };
-
+        
         // ==========================================
         // 11. AUTO-DOWNLOAD MOD GITHUB & SPLIT LOOT
         // ==========================================
