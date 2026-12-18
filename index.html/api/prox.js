@@ -186,21 +186,23 @@ export default async function handler(req, res) {
 
     // 12. POST Discord Webhook Embed
     if (req.method === "POST" && action === "discord") {
-      if (!DISCORD_WEBHOOK) {
-        return res.status(500).json({ ok: false, error: "DISCORD_WEBHOOK_URL belum diset di Vercel." });
-      }
-      const { embed } = req.body || {};
-      if (!embed) return res.status(400).json({ ok: false });
-      const r = await fetch(DISCORD_WEBHOOK, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: "PROX HUB Kasir", embeds: [embed] }),
-      });
-      return res.status(r.status).json({ ok: r.ok });
-    }
-
-    return res.status(400).json({ ok: false, error: "Action tidak dikenali." });
-  } catch (err) {
-    return res.status(500).json({ ok: false, error: String(err?.message || err) });
+  if (!DISCORD_WEBHOOK) {
+    return res.status(500).json({ ok: false, error: "DISCORD_WEBHOOK_URL belum diset di Vercel." });
   }
+  const { embed, embeds, content } = req.body || {};
+  const finalEmbeds = Array.isArray(embeds) ? embeds : embed ? [embed] : null;
+  if (!finalEmbeds && !content) {
+    return res.status(400).json({ ok: false, error: "Payload kosong." });
+  }
+  const r = await fetch(DISCORD_WEBHOOK, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      username: "PROX HUB Kasir",
+      ...(content ? { content } : {}),
+      ...(finalEmbeds ? { embeds: finalEmbeds } : {}),
+    }),
+  });
+  return res.status(r.status).json({ ok: r.ok });
+}
 }
