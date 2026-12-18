@@ -181,6 +181,28 @@ module.exports = async function handler(req, res) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(entry),
       });
+
+      const auditWebhook = process.env.DISCORD_AUDIT_WEBHOOK_URL || DISCORD_WEBHOOK;
+      if (auditWebhook) {
+        await fetch(auditWebhook, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: "PROX HUB Audit",
+            embeds: [{
+              title: `🛡️ Audit Log: ${entry.action || "EVENT"}`,
+              color: 3447003,
+              fields: [
+                { name: "Actor", value: entry.actor || "-", inline: true },
+                { name: "UUID", value: entry.uuid ? `\`${entry.uuid}\`` : "-", inline: true },
+                { name: "Detail", value: String(entry.detail || "-").slice(0, 1000), inline: false }
+              ],
+              timestamp: new Date(entry.timestamp || Date.now()).toISOString()
+            }]
+          })
+        }).catch(() => {});
+      }
+
       return res.status(r.status).json({ ok: r.ok });
     }
 
