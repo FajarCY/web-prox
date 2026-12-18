@@ -7,7 +7,7 @@ export default async function handler(req, res) {
   if (req.method === "OPTIONS") return res.status(200).end();
 
   const FIREBASE_URL = (process.env.FIREBASE_DB_URL || "").replace(/\/+$/, "");
-  const FIREBASE_SECRET = process.env.FIREBASE_DB_SECRET || "";
+  const FIREBASE_SECRET = process.env.FIREBASE_SECRET || process.env.FIREBASE_DB_SECRET || "";
   const DISCORD_WEBHOOK = process.env.DISCORD_WEBHOOK_URL || "";
 
   if (!FIREBASE_URL) {
