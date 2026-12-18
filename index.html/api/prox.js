@@ -1,6 +1,5 @@
 // api/prox.js - Vercel Serverless API Proxy untuk PROX HUB
 export default async function handler(req, res) {
-  // CORS (opsional jika web dashboard juga memanggil endpoint ini)
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
@@ -30,7 +29,7 @@ export default async function handler(req, res) {
       return res.status(r.status).json(data || {});
     }
 
-    // 2. GET Economy Data
+    // 2. GET Economy Data (Resmi Guild)
     if (req.method === "GET" && action === "economy") {
       const r = await fetch(fbUrl("economy"));
       const data = await r.json();
@@ -42,15 +41,54 @@ export default async function handler(req, res) {
       const r = await fetch(fbUrl("dungeon_rooms"));
       const data = await r.json();
       if (!data || typeof data !== "object") return res.status(200).json([]);
-      const list = Object.entries(data).map(([code, val]) => ({
-        roomCode: code,
-        updatedAt: val?.updatedAt || 0,
-        lastActor: val?.lastActor || "-",
-      }));
+      const list = Object.entries(data)
+        .map(([code, val]) => ({
+          roomCode: code,
+          updatedAt: val?.updatedAt || 0,
+          lastActor: val?.lastActor || "-",
+        }))
+        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
       return res.status(200).json(list);
     }
 
-    // 4. GET member_security (untuk verifikasi PIN di server Vercel nanti bisa diperketat lagi)
+    // 4. GET Regulasi Pribadi 1 Member
+    if (req.method === "GET" && action === "user_reg") {
+      const ign = String(req.query.ign || "").trim().toLowerCase();
+      if (!ign) return res.status(400).json({ ok: false, error: "IGN wajib diisi." });
+      const r = await fetch(fbUrl(`user_regulations/${encodeURIComponent(ign)}`));
+      const data = await r.json();
+      return res.status(r.status).json(data || {});
+    }
+
+    // 5. GET Semua Regulasi Pribadi Member (Panel Monitor Admin)
+    if (req.method === "GET" && action === "all_user_regs") {
+      const r = await fetch(fbUrl("user_regulations"));
+      const data = await r.json();
+      return res.status(r.status).json(data || {});
+    }
+
+    // 6. PUT/Save Regulasi Pribadi Member
+    if (req.method === "POST" && action === "user_reg_save") {
+      const { ign, items, updatedBy } = req.body || {};
+      const key = String(ign || "").trim().toLowerCase();
+      if (!key || !Array.isArray(items)) {
+        return res.status(400).json({ ok: false, error: "IGN atau items tidak valid." });
+      }
+      const payload = {
+        ign: ign,
+        updatedAt: Date.now(),
+        updatedBy: updatedBy || ign,
+        items: items,
+      };
+      const r = await fetch(fbUrl(`user_regulations/${encodeURIComponent(key)}`), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      return res.status(r.status).json({ ok: r.ok, updatedAt: payload.updatedAt });
+    }
+
+    // 7. POST Auth member_security
     if (req.method === "POST" && action === "auth") {
       const { ign, uuid } = req.body || {};
       const r = await fetch(fbUrl("member_security"));
@@ -58,7 +96,6 @@ export default async function handler(req, res) {
       if (!data || typeof data !== "object") {
         return res.status(404).json({ ok: false, error: "Node member_security kosong." });
       }
-      // Cari member yang cocok
       let matchedKey = null;
       let candidate = null;
       for (const [key, obj] of Object.entries(data)) {
@@ -81,7 +118,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, key: matchedKey, account: candidate });
     }
 
-    // 5. PATCH bind UUID
+    // 8. PATCH bind UUID
     if (req.method === "POST" && action === "bind_uuid") {
       const { memberKey, uuid } = req.body || {};
       if (!memberKey || !uuid) return res.status(400).json({ ok: false });
@@ -93,7 +130,7 @@ export default async function handler(req, res) {
       return res.status(r.status).json({ ok: r.ok });
     }
 
-    // 6. PATCH Boss Timer
+    // 9. PATCH Boss Timer
     if (req.method === "POST" && action === "boss_timer") {
       const { roomCode, bossKey, killedAt, spawnAt, updatedBy } = req.body || {};
       if (!roomCode || !bossKey) return res.status(400).json({ ok: false });
@@ -111,7 +148,7 @@ export default async function handler(req, res) {
       return res.status(r.status).json({ ok: r.ok });
     }
 
-    // 7. PUT Economy + Room Economy
+    // 10. PUT Economy + Room Economy
     if (req.method === "POST" && action === "economy_push") {
       const { roomCode, payload } = req.body || {};
       if (!payload) return res.status(400).json({ ok: false });
@@ -135,7 +172,7 @@ export default async function handler(req, res) {
       return res.status(rEco.status).json({ ok: rEco.ok });
     }
 
-    // 8. POST Audit Log
+    // 11. POST Audit Log
     if (req.method === "POST" && action === "audit") {
       const entry = req.body?.entry;
       if (!entry) return res.status(400).json({ ok: false });
@@ -147,7 +184,7 @@ export default async function handler(req, res) {
       return res.status(r.status).json({ ok: r.ok });
     }
 
-    // 9. POST Discord Webhook Embed
+    // 12. POST Discord Webhook Embed
     if (req.method === "POST" && action === "discord") {
       if (!DISCORD_WEBHOOK) {
         return res.status(500).json({ ok: false, error: "DISCORD_WEBHOOK_URL belum diset di Vercel." });
