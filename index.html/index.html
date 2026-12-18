@@ -202,7 +202,7 @@
         <!-- =================================================================== -->
         <!-- TOP FLOATING NAVIGATION HEADER                                      -->
         <!-- =================================================================== -->
-        <header class="px-4 sm:px-8 pt-5 pb-4 flex flex-wrap items-center justify-between gap-4 border-b border-white/10">
+        <header class="px-4 sm:px-8 pt-5 pb-4 flex flex-wrap xl:flex-nowrap items-center justify-between gap-4 border-b border-white/10">
             <div class="flex items-center gap-3.5">
                 <div class="w-11 h-11 rounded-2xl bg-[#090B0F] border border-white/15 flex items-center justify-center p-2 shadow-lg">
                     <svg viewBox="0 0 100 84" class="w-full h-full">
@@ -221,7 +221,7 @@
             </div>
 
             <!-- Center Floating Pill Nav Bar -->
-            <nav aria-label="Navigasi Utama" class="pill-dock rounded-full p-1.5 flex items-center gap-1 overflow-x-auto max-w-full order-3 lg:order-2 w-full lg:w-auto justify-between sm:justify-center">
+            <nav aria-label="Navigasi Utama" class="pill-dock rounded-full p-1.5 flex items-center gap-1 overflow-x-auto max-w-full order-3 xl:order-2 w-full xl:w-auto shrink-0 justify-between sm:justify-center">
                 <button id="top-nav-bosses" onclick="switchTab('bosses')"
                     class="px-4 sm:px-5 py-2 rounded-full text-xs font-bold transition-all bg-[#DC2626] text-white shadow-prox-glow whitespace-nowrap">
                     Boss Timer
@@ -246,7 +246,7 @@
             </nav>
 
             <!-- Right Action Pill Group -->
-            <div class="flex items-center gap-2.5 order-2 lg:order-3">
+            <div class="flex items-center gap-2.5 order-2 xl:order-3 shrink-0">
                 <div class="hidden xl:flex items-center gap-2 px-3.5 py-2 rounded-full pill-dock text-xs">
                     <span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
                     <span id="desktop-clock" class="font-mono font-bold text-white">00:00:00</span>
@@ -928,12 +928,12 @@
                 <!-- =============================================================== -->
                 <div id="view-reg" class="hidden space-y-6">
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                         <button id="reg-tab-prox" onclick="switchRegPanel('prox')"
                             class="py-4 px-5 rounded-[24px] text-left transition flex items-center justify-between bg-[#DC2626] text-white shadow-prox-glow">
                             <div>
                                 <span class="block text-xs font-extrabold uppercase tracking-wider">Regulasi PROX Lengkap</span>
-                                <span class="block text-[11px] text-white/85 mt-0.5">Black Forge Armor, Potion &amp; Standar Harga Jual/Beli</span>
+                                <span class="block text-[11px] text-white/85 mt-0.5">Black Forge &amp; Standar Guild</span>
                             </div>
                             <span id="badge-prox-count" class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-black/25">32 ITEM</span>
                         </button>
@@ -941,10 +941,28 @@
                         <button id="reg-tab-etharia" onclick="switchRegPanel('etharia')"
                             class="py-4 px-5 rounded-[24px] text-left transition flex items-center justify-between bento-card text-slate-300 hover:border-white/25">
                             <div>
-                                <span class="block text-xs font-extrabold uppercase tracking-wider">Bursa Harga Etharia Guild (Dinamis)</span>
-                                <span class="block text-[11px] text-slate-400 mt-0.5">Bisa diubah kapan saja, ubah tier LOW/MED/HIGH &amp; tempel update Discord</span>
+                                <span class="block text-xs font-extrabold uppercase tracking-wider">Bursa Etharia Guild</span>
+                                <span class="block text-[11px] text-slate-400 mt-0.5">Tier LOW / MED / HIGH</span>
                             </div>
                             <span id="badge-etharia-count" class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bento-subcard text-slate-300">19 ITEM</span>
+                        </button>
+
+                        <button id="reg-tab-personal" onclick="switchRegPanel('personal')"
+                            class="py-4 px-5 rounded-[24px] text-left transition flex items-center justify-between bento-card text-slate-300 hover:border-white/25">
+                            <div>
+                                <span class="block text-xs font-extrabold uppercase tracking-wider">Regulasi Pribadi</span>
+                                <span class="block text-[11px] text-slate-400 mt-0.5">Daftar harga milik sendiri</span>
+                            </div>
+                            <span id="badge-personal-count" class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bento-subcard text-slate-300">0 ITEM</span>
+                        </button>
+
+                        <button id="reg-tab-monitor" onclick="switchRegPanel('monitor')"
+                            class="hidden py-4 px-5 rounded-[24px] text-left transition flex items-center justify-between bento-card text-slate-300 hover:border-white/25">
+                            <div>
+                                <span class="block text-xs font-extrabold uppercase tracking-wider">Monitor Member</span>
+                                <span class="block text-[11px] text-slate-400 mt-0.5">Regulasi semua member (Admin)</span>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bento-subcard text-[#EF4444]">ADMIN</span>
                         </button>
                     </div>
 
@@ -1136,6 +1154,70 @@
                                 <span class="text-xs text-slate-400">Persediaan Guild telah mencukupi kebutuhan saat ini</span>
                             </div>
                             <div id="etharia-high-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                        </div>
+                    </div>
+
+                    <!-- PANEL C: REGULASI PRIBADI MEMBER -->
+                    <div id="reg-panel-personal" class="hidden space-y-5">
+                        <div class="bento-card rounded-[28px] p-5 sm:p-6 space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+                                <div>
+                                    <h2 class="text-lg font-extrabold text-white">Regulasi Pribadi Saya</h2>
+                                    <p class="text-xs text-slate-400">Otomatis sinkron ke Kalkulator Mod Minecraft (<code>user_regulations/&lt;IGN&gt;</code>).</p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button onclick="loadPersonalRegulation()" class="px-4 py-2 rounded-full bento-subcard hover:border-white/25 text-xs font-semibold text-slate-200 transition">
+                                        Muat dari Cloud
+                                    </button>
+                                    <button onclick="savePersonalRegulation()" class="px-4 py-2 rounded-full bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-bold shadow-prox-glow transition">
+                                        Simpan ke Cloud
+                                    </button>
+                                </div>
+                            </div>
+
+                            <form onsubmit="addPersonalRegItem(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                                <input type="text" id="preg-new-name" required placeholder="Nama barang (misal: Blaze Rod)"
+                                    class="sm:col-span-5 px-3.5 py-2 rounded-xl bento-subcard text-xs font-semibold text-white focus:outline-none focus:border-[#DC2626]">
+                                <input type="number" id="preg-new-buy" step="0.01" min="0" required placeholder="Harga Beli (V$)"
+                                    class="sm:col-span-3 px-3 py-2 rounded-xl bento-subcard font-mono text-xs font-bold text-white focus:outline-none focus:border-[#DC2626]">
+                                <input type="number" id="preg-new-sell" step="0.01" min="0" required placeholder="Harga Jual (V$)"
+                                    class="sm:col-span-3 px-3 py-2 rounded-xl bento-subcard font-mono text-xs font-bold text-white focus:outline-none focus:border-[#DC2626]">
+                                <button type="submit" class="sm:col-span-1 py-2 rounded-xl bg-white text-[#090B0F] hover:bg-slate-200 text-xs font-extrabold transition">+</button>
+                            </form>
+
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse min-w-[520px]">
+                                    <thead>
+                                        <tr class="border-b border-white/10 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                            <th class="py-2.5 px-3">Nama Barang</th>
+                                            <th class="py-2.5 px-3 text-right">Harga Beli (V$)</th>
+                                            <th class="py-2.5 px-3 text-right">Harga Jual (V$)</th>
+                                            <th class="py-2.5 px-3 text-center">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="preg-table-body" class="divide-y divide-white/5 text-xs">
+                                        <tr><td colspan="4" class="py-6 text-center text-slate-400">Klik "Muat dari Cloud" untuk mengambil regulasi pribadi kamu.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PANEL D: MONITOR REGULASI SEMUA MEMBER (ADMIN ONLY) -->
+                    <div id="reg-panel-monitor" class="hidden space-y-5">
+                        <div class="bento-card rounded-[28px] p-5 sm:p-6 space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+                                <div>
+                                    <h2 class="text-lg font-extrabold text-white">Monitor Regulasi Member (Admin)</h2>
+                                    <p class="text-xs text-slate-400">Pantau daftar harga pribadi milik seluruh member yang tersimpan di Firebase.</p>
+                                </div>
+                                <button onclick="loadAllMemberRegulations()" class="px-4 py-2 rounded-full bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-bold transition">
+                                    Refresh Data
+                                </button>
+                            </div>
+                            <div id="monitor-regs-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <p class="text-xs text-slate-400">Klik Refresh Data untuk memuat.</p>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -3408,22 +3490,123 @@
         // ==========================================
         // 7. REGULASI PROX & DYNAMIC ETHARIA GUILD
         // ==========================================
-        window.switchRegPanel = (panel) => {
-            const tabProx = document.getElementById('reg-tab-prox');
-            const tabEth = document.getElementById('reg-tab-etharia');
-            const panProx = document.getElementById('reg-panel-prox');
-            const panEth = document.getElementById('reg-panel-etharia');
+        function isAdminSession() {
+            const s = getSavedSessionUser();
+            return Boolean(s && s.mode === 'admin');
+        }
 
-            if (panel === 'prox') {
-                tabProx.className = 'py-4 px-5 rounded-[24px] text-left transition flex items-center justify-between bg-[#DC2626] text-white shadow-prox-glow';
-                tabEth.className = 'py-4 px-5 rounded-[24px] text-left transition flex items-center justify-between bento-card text-slate-300 hover:border-white/25';
-                panProx.classList.remove('hidden');
-                panEth.classList.add('hidden');
-            } else {
-                tabEth.className = 'py-4 px-5 rounded-[24px] text-left transition flex items-center justify-between bg-[#DC2626] text-white shadow-prox-glow';
-                tabProx.className = 'py-4 px-5 rounded-[24px] text-left transition flex items-center justify-between bento-card text-slate-300 hover:border-white/25';
-                panEth.classList.remove('hidden');
-                panProx.classList.add('hidden');
+        window.switchRegPanel = (panel) => {
+            const panels = ['prox', 'etharia', 'personal', 'monitor'];
+            const activeCls = 'py-4 px-5 rounded-[24px] text-left transition flex items-center justify-between bg-[#DC2626] text-white shadow-prox-glow';
+            const inactiveCls = 'py-4 px-5 rounded-[24px] text-left transition flex items-center justify-between bento-card text-slate-300 hover:border-white/25';
+
+            panels.forEach(p => {
+                const tab = document.getElementById(`reg-tab-${p}`);
+                const pan = document.getElementById(`reg-panel-${p}`);
+                if (tab) {
+                    tab.className = (p === panel ? activeCls : inactiveCls) + (p === 'monitor' && !isAdminSession() ? ' hidden' : '');
+                }
+                if (pan) {
+                    pan.classList.toggle('hidden', p !== panel);
+                }
+            });
+
+            if (panel === 'personal') loadPersonalRegulation();
+            if (panel === 'monitor') loadAllMemberRegulations();
+        };
+
+        let personalRegItems = [];
+
+        window.loadPersonalRegulation = async () => {
+            const ign = (appConfig.playerName || '').trim().toLowerCase();
+            if (!ign) return;
+            try {
+                const res = await fetch(`/api/prox?action=user_reg&ign=${encodeURIComponent(ign)}`);
+                const data = await res.json();
+                personalRegItems = Array.isArray(data?.items) ? data.items : [];
+                renderPersonalRegTable();
+            } catch (e) {
+                showToast('Gagal memuat regulasi pribadi.', 'danger');
+            }
+        };
+
+        window.renderPersonalRegTable = () => {
+            const tbody = document.getElementById('preg-table-body');
+            const badge = document.getElementById('badge-personal-count');
+            if (badge) badge.textContent = `${personalRegItems.length} ITEM`;
+            if (!tbody) return;
+            if (personalRegItems.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">Belum ada item. Tambahkan di form atas lalu klik Simpan ke Cloud.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = personalRegItems.map((it, i) => `
+                <tr class="hover:bg-white/5 transition">
+                    <td class="py-2.5 px-3 font-bold text-white">${escapeHtml(it.name || '-')}</td>
+                    <td class="py-2.5 px-3 text-right font-mono text-[#F59E0B]">${formatVirmora(it.buyPrice)}</td>
+                    <td class="py-2.5 px-3 text-right font-mono text-[#10B981]">${formatVirmora(it.sellPrice)}</td>
+                    <td class="py-2.5 px-3 text-center">
+                        <button onclick="personalRegItems.splice(${i},1); renderPersonalRegTable();" class="text-xs text-slate-400 hover:text-[#EF4444]">Hapus</button>
+                    </td>
+                </tr>
+            `).join('');
+        };
+
+        window.addPersonalRegItem = (e) => {
+            e.preventDefault();
+            const name = document.getElementById('preg-new-name').value.trim();
+            const buyPrice = Math.max(0, parseFloat(document.getElementById('preg-new-buy').value || '0'));
+            const sellPrice = Math.max(0, parseFloat(document.getElementById('preg-new-sell').value || '0'));
+            if (!name) return;
+            personalRegItems.push({ name, buyPrice, sellPrice });
+            document.getElementById('preg-new-name').value = '';
+            document.getElementById('preg-new-buy').value = '';
+            document.getElementById('preg-new-sell').value = '';
+            renderPersonalRegTable();
+        };
+
+        window.savePersonalRegulation = async () => {
+            const ign = (appConfig.playerName || '').trim();
+            if (!ign) return;
+            try {
+                const res = await fetch('/api/prox?action=user_reg_save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ign, items: personalRegItems, updatedBy: ign })
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                showToast('Regulasi pribadi berhasil disimpan ke Cloud!', 'success');
+            } catch (e) {
+                showToast('Gagal menyimpan regulasi pribadi.', 'danger');
+            }
+        };
+
+        window.loadAllMemberRegulations = async () => {
+            const grid = document.getElementById('monitor-regs-grid');
+            if (!grid) return;
+            grid.innerHTML = `<p class="text-xs text-slate-400">Memuat data...</p>`;
+            try {
+                const res = await fetch('/api/prox?action=all_user_regs');
+                const data = await res.json();
+                const entries = data && typeof data === 'object' ? Object.entries(data) : [];
+                if (entries.length === 0) {
+                    grid.innerHTML = `<p class="text-xs text-slate-400">Belum ada member yang menyimpan regulasi pribadi.</p>`;
+                    return;
+                }
+                grid.innerHTML = entries.map(([key, val]) => {
+                    const items = Array.isArray(val?.items) ? val.items : [];
+                    return `
+                    <div class="bento-subcard rounded-2xl p-4 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-sm text-white">${escapeHtml(val?.ign || key)}</span>
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/10 text-slate-300">${items.length} item</span>
+                        </div>
+                        <div class="space-y-1 max-h-40 overflow-y-auto text-[11px]">
+                            ${items.map(it => `<div class="flex justify-between text-slate-300"><span>${escapeHtml(it.name)}</span><span class="font-mono text-[#10B981]">${formatVirmora(it.buyPrice)} / ${formatVirmora(it.sellPrice)}</span></div>`).join('')}
+                        </div>
+                    </div>`;
+                }).join('');
+            } catch (e) {
+                grid.innerHTML = `<p class="text-xs text-[#EF4444]">Gagal memuat data monitor member.</p>`;
             }
         };
 
@@ -4105,6 +4288,8 @@
             const railSecBtn = document.getElementById('rail-nav-security');
             if (topSecBtn) topSecBtn.classList.toggle('hidden', !isAdmin);
             if (railSecBtn) railSecBtn.classList.toggle('hidden', !isAdmin);
+            const monTab = document.getElementById('reg-tab-monitor');
+            if (monTab) monTab.classList.toggle('hidden', !isAdmin);
         }
 
         function unlockGateUI(userObj, remember) {
