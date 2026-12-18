@@ -43,6 +43,20 @@ function detectMemberRole(member) {
   return null;
 }
 
+function isAdmin(member) {
+  return detectMemberRole(member) === 'admin';
+}
+
+function fmtMoney(num) {
+  const n = Number(num || 0);
+  return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+}
+
+function fmtTime(ts) {
+  if (!ts) return '-';
+  return `<t:${Math.floor(ts / 1000)}:R>`;
+}
+
 async function sendAuditLog(discordId, uuid, action, details, colorDec) {
   if (!WEBHOOK_URL) return;
   try {
@@ -105,6 +119,7 @@ module.exports = async (req, res) => {
   // 1. SLASH COMMANDS
   if (interaction.type === InteractionType.APPLICATION_COMMAND) {
     const cmd = interaction.data.name;
+    const options = interaction.data.options || [];
 
     if (cmd === 'setup-pin') {
       const role = detectMemberRole(interaction.member);
@@ -222,6 +237,124 @@ module.exports = async (req, res) => {
         const roleTag = acc.role === 'admin' ? 'ADMIN' : 'MEMBER';
         msg += `• <@${id}> | **${acc.nickname || '-'}** | \`${acc.game_uuid}\` | [${roleTag}] | ${icon}\n`;
       }
+      return res.status(200).json({
+        type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+        data: { content: msg, flags: ephemeral }
+      });
+    }
+
+    // --- BARU: /rooms (Admin Only) ---
+    if (cmd === 'rooms') {
+      if (!isAdmin(interaction.member)) {
+        return res.status(200).json({
+          type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+          data: { content: '❌ Command `/rooms` hanya untuk **Admin (babu)**.', flags: ephemeral }
+        });
+      }
+      const data = await fbGet('dungeon_rooms');
+      if (!data || typeof data !== 'object') {
+        return res.status(200).json({
+          type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+          data: { content: 'Belum ada Room Code aktif.', flags: ephemeral }
+        });
+      }
+      const list = Object.entries(data)
+        .map(([code, val]) => ({
+          code,
+          updatedAt: val?.updatedAt || 0,
+          lastActor: val?.lastActor || '-'
+        }))
+        .sort((a, b) => b.updatedAt - a.updatedAt);
+
+      let msg = `🏠 **Room Code Aktif (${list.length})**\n`;
+      for (const r of list.slice(0, 20)) {
+        msg += `• \`${r.code}\` — Actor: **${r.lastActor}** (${fmtTime(r.updatedAt)})\n`;
+      }
+      return res.status(200).json({
+        type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+        data: { content: msg, flags: ephemeral }
+      });
+    }
+
+    // --- BARU: /regulasi [ign] ---
+    if (cmd === 'regulasi') {
+      const targetOpt = options.find(o => o.name === 'ign')?.value?.trim();
+
+      if (targetOpt && targetOpt.toLowerCase() === 'all') {
+        if (!isAdmin(interaction.member)) {
+          return res.status(200).json({
+            type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+            data: { content: '❌ Opsi `all` hanya untuk **Admin (babu)**.', flags: ephemeral }
+          });
+        }
+        const allRegs = await fbGet('user_regulations');
+        if (!allRegs || typeof allRegs !== 'object') {
+          return res.status(200).json({
+            type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+            data: { content: 'Belum ada member yang menyimpan regulasi pribadi.', flags: ephemeral }
+          });
+        }
+        const entries = Object.entries(allRegs);
+        let msg = `📒 **Daftar Regulasi Pribadi Member (${entries.length})**\n`;
+        for (const [key, val] of entries.slice(0, 25)) {
+          const count = Array.isArray(val?.items) ? val.items.length : 0;
+          msg += `• **${val?.ign || key}** — ${count} item (${fmtTime(val?.updatedAt)})\n`;
+        }
+        return res.status(200).json({
+          type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+          data: { content: msg, flags: ephemeral }
+        });
+      }
+
+      let ignKey = (targetOpt || '').toLowerCase();
+      if (!ignKey) {
+        const sec = await fbGet(`member_security/${userId}`);
+        ignKey = (sec?.nickname || '').trim().toLowerCase();
+      }
+      if (!ignKey) {
+        return res.status(200).json({
+          type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+          data: { content: 'Isi parameter `ign` atau jalankan `/setup-pin` dulu.', flags: ephemeral }
+        });
+      }
+
+      const reg = await fbGet(`user_regulations/${encodeURIComponent(ignKey)}`);
+      const items = Array.isArray(reg?.items) ? reg.items : [];
+      if (items.length === 0) {
+        return res.status(200).json({
+          type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+          data: { content: `Regulasi pribadi untuk \`${targetOpt || ignKey}\` masih kosong / tidak ditemukan.`, flags: ephemeral }
+        });
+      }
+
+      let msg = `📒 **Regulasi Pribadi: ${reg.ign || ignKey}** (${items.length} item)\n`;
+      for (const it of items.slice(0, 20)) {
+        msg += `• **${it.name || '-'}** | Beli: V$${fmtMoney(it.buyPrice)} | Jual: V$${fmtMoney(it.sellPrice)}\n`;
+      }
+      if (items.length > 20) msg += `...dan ${items.length - 20} item lainnya.`;
+      return res.status(200).json({
+        type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+        data: { content: msg, flags: ephemeral }
+      });
+    }
+
+    // --- BARU: /bursa ---
+    if (cmd === 'bursa') {
+      const eco = await fbGet('economy');
+      if (!eco || typeof eco !== 'object') {
+        return res.status(200).json({
+          type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+          data: { content: 'Data bursa belum tersedia di database.', flags: ephemeral }
+        });
+      }
+      const ethCount = Array.isArray(eco.etharia) ? eco.etharia.length : 0;
+      const proxCount = Array.isArray(eco.prox) ? eco.prox.length : 0;
+      const updatedBy = eco.updatedBy || '-';
+      const msg =
+        `📊 **Ringkasan Bursa PROX HUB**\n` +
+        `• Etharia Exchange: **${ethCount}** item\n` +
+        `• PROX Regulasi: **${proxCount}** item\n` +
+        `• Update terakhir oleh: \`${updatedBy}\``;
       return res.status(200).json({
         type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
         data: { content: msg, flags: ephemeral }
