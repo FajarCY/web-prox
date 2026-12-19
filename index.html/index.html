@@ -633,6 +633,8 @@
                                         <option value="PROX_SELL">PROX — Harga Jual</option>
                                         <option value="PROX_BUY">PROX — Harga Beli</option>
                                         <option value="ETHARIA">Etharia Guild Bursa</option>
+                                        <option value="PERSONAL_SELL">Bursa Pribadi — Harga Jual</option>
+                                        <option value="PERSONAL_BUY">Bursa Pribadi — Harga Beli</option>
                                     </select>
                                 </div>
 
@@ -751,6 +753,8 @@
                                         <option value="PROX_BUY">PROX — Harga Beli</option>
                                         <option value="PROX_SELL">PROX — Harga Jual</option>
                                         <option value="ETHARIA">Etharia Guild Bursa</option>
+                                        <option value="PERSONAL_BUY">Bursa Pribadi — Harga Beli</option>
+                                        <option value="PERSONAL_SELL">Bursa Pribadi — Harga Jual</option>
                                     </select>
                                 </div>
 
@@ -2952,6 +2956,24 @@
                 optionsHtml = filtered.map(item =>
                     `<option value="${escapeHtml(item.name)}" data-price="${item.price}">${escapeHtml(item.name)} [${item.tier}] — ${formatVirmora(item.price)}/Each</option>`
                 ).join('');
+            } else if (source === 'PERSONAL_SELL' || source === 'PERSONAL_BUY') {
+                const isSell = source === 'PERSONAL_SELL';
+                const list = Array.isArray(personalRegItems) ? personalRegItems : [];
+                const filtered = list.filter(item =>
+                    !query || String(item.name || '').toLowerCase().includes(query)
+                );
+                matchCount = filtered.length;
+                if (list.length === 0) {
+                    itemSelect.innerHTML = `<option value="" data-price="0">Bursa pribadi masih kosong / belum dimuat</option>`;
+                    document.getElementById('qt-custom-price').value = '0';
+                    if (countEl) countEl.textContent = '0 item';
+                    return;
+                }
+                optionsHtml = filtered.map(item => {
+                    const p = Number(isSell ? item.sellPrice : item.buyPrice) || 0;
+                    const nm = String(item.name || '');
+                    return `<option value="${escapeHtml(nm)}" data-price="${p}">${escapeHtml(nm)} [Pribadi] — ${formatVirmora(p)}/Each</option>`;
+                }).join('');
             } else {
                 const isSell = source === 'PROX_SELL';
                 const filtered = econState.proxItems.filter(item =>
@@ -3004,7 +3026,11 @@
                 return;
             }
 
-            const sourceLabel = source === 'ETHARIA' ? 'Etharia' : (source === 'PROX_SELL' ? 'PROX Jual' : 'PROX Beli');
+            const sourceLabel =
+                source === 'ETHARIA' ? 'Etharia'
+                : source === 'PERSONAL_SELL' ? 'Pribadi Jual'
+                : source === 'PERSONAL_BUY' ? 'Pribadi Beli'
+                : (source === 'PROX_SELL' ? 'PROX Jual' : 'PROX Beli');
 
             econState.receiptRows.push({
                 id: 'r_' + Date.now(),
@@ -3180,7 +3206,16 @@
         };
 
         function lookupPriceBySource(itemName, source) {
-            const lower = itemName.toLowerCase();
+            const lower = String(itemName || '').trim().toLowerCase();
+            if (source === 'PERSONAL_SELL' || source === 'PERSONAL_BUY') {
+                const list = Array.isArray(personalRegItems) ? personalRegItems : [];
+                const found = list.find(i => String(i.name || '').trim().toLowerCase() === lower);
+                if (found) {
+                    return source === 'PERSONAL_SELL'
+                        ? Number(found.sellPrice || 0)
+                        : Number(found.buyPrice || 0);
+                }
+            }
             if (source === 'ETHARIA') {
                 const found = econState.ethariaItems.find(i => i.name.toLowerCase() === lower);
                 if (found) return Number(found.price || 0);
@@ -3542,6 +3577,14 @@
                 const data = await res.json();
                 personalRegItems = Array.isArray(data?.items) ? data.items : [];
                 renderPersonalRegTable();
+                const qtSourceEl = document.getElementById('qt-source');
+                if (qtSourceEl && (qtSourceEl.value === 'PERSONAL_SELL' || qtSourceEl.value === 'PERSONAL_BUY')) {
+                    populateQuickTradeItems();
+                }
+                const bomSourceEl = document.getElementById('bom-price-source');
+                if (bomSourceEl && (bomSourceEl.value === 'PERSONAL_SELL' || bomSourceEl.value === 'PERSONAL_BUY')) {
+                    renderMultiBomDashboard();
+                }
             } catch (e) {
                 showToast('Gagal memuat regulasi pribadi.', 'danger');
             }
@@ -4071,6 +4114,9 @@
             });
 
             if (tabName === 'calc') {
+                if (!Array.isArray(personalRegItems) || personalRegItems.length === 0) {
+                    loadPersonalRegulation();
+                }
                 populateQuickTradeItems();
                 renderReceiptTable();
                 renderMultiBomDashboard();
