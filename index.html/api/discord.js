@@ -90,6 +90,57 @@ async function getRawBody(req) {
   });
 }
 
+
+function slug(s) {
+  return String(s || '').trim().toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
+
+function toTitleCase(s) {
+  return s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+}
+
+const NAME_ALIASES = {
+  gold: 'Gold Ingot',
+  iron: 'Iron Ingot',
+  copper: 'Copper Ingot'
+};
+
+function parseBursaText(rawText) {
+  const lines = String(rawText || '').split(/\r?\n/);
+  let currentTier = null;
+  const items = [];
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+
+    if (/(?:^|\s)LOW\s*[—–-]/i.test(line)) { currentTier = 'LOW'; continue; }
+    if (/(?:^|\s)MEDIUM\s*[—–-]/i.test(line)) { currentTier = 'MEDIUM'; continue; }
+    if (/(?:^|\s)HIGH\s*[—–-]/i.test(line)) { currentTier = 'HIGH'; continue; }
+    if (!currentTier || /^\(.*\)$/.test(line)) continue;
+
+    const cleaned = line
+      .replace(/<a?:\w+:\d+>/g, '')
+      .replace(/:\w+:/g, '')
+      .replace(/^[^\p{L}\p{N}]+/gu, '')
+      .trim();
+
+    const match = cleaned.match(/^(.+?)\s*[—–-]\s*V\$\s*([\d.,]+)\s*$/i);
+    if (!match) continue;
+
+    const rawName = match[1].replace(/\s+/g, ' ').trim();
+    const price = parseFloat(match[2].replace(/\./g, '').replace(',', '.'));
+    if (!rawName || !Number.isFinite(price)) continue;
+
+    const key = rawName.toLowerCase();
+    const finalName = NAME_ALIASES[key] || toTitleCase(rawName);
+    items.push({ id: slug(finalName), name: finalName, tier: currentTier, price });
+  }
+  return items;
+}
+
 module.exports.config = { api: { bodyParser: false } };
 
 module.exports = async (req, res) => {
@@ -338,8 +389,37 @@ module.exports = async (req, res) => {
       });
     }
 
-    // --- BARU: /bursa ---
+    // --- /bursa (ringkasan & auto-parse update) ---
     if (cmd === 'bursa') {
+      const mode = options.find(o => o.name === 'aksi')?.value;
+
+      if (mode === 'update') {
+        if (!isAdmin(interaction.member)) {
+          return res.status(200).json({
+            type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+            data: { content: '❌ Update bursa hanya untuk **Admin (babu)**.', flags: ephemeral }
+          });
+        }
+        return res.status(200).json({
+          type: InteractionResponseType.MODAL,
+          data: {
+            custom_id: 'modal-bursa-update',
+            title: 'Update Bursa Harga Guild',
+            components: [{
+              type: 1,
+              components: [{
+                type: 4,
+                custom_id: 'bursa_text',
+                label: 'Tempel daftar harga Bursa Guild di sini',
+                style: 2,
+                required: true,
+                placeholder: ':green_circle: LOW — SANGAT DIBUTUHKAN\n:mountain: GUNPOWDER — V$2,2'
+              }]
+            }]
+          }
+        });
+      }
+
       const eco = await fbGet('economy');
       if (!eco || typeof eco !== 'object') {
         return res.status(200).json({
@@ -347,14 +427,16 @@ module.exports = async (req, res) => {
           data: { content: 'Data bursa belum tersedia di database.', flags: ephemeral }
         });
       }
-      const ethCount = Array.isArray(eco.etharia) ? eco.etharia.length : 0;
-      const proxCount = Array.isArray(eco.prox) ? eco.prox.length : 0;
-      const updatedBy = eco.updatedBy || '-';
+      const ethArr = Array.isArray(eco.ethariaItems) ? eco.ethariaItems : [];
+      const proxArr = Array.isArray(eco.proxItems) ? eco.proxItems : [];
+      const low = ethArr.filter(i => i.tier === 'LOW').length;
+      const med = ethArr.filter(i => i.tier === 'MEDIUM').length;
+      const high = ethArr.filter(i => i.tier === 'HIGH').length;
       const msg =
         `📊 **Ringkasan Bursa PROX HUB**\n` +
-        `• Etharia Exchange: **${ethCount}** item\n` +
-        `• PROX Regulasi: **${proxCount}** item\n` +
-        `• Update terakhir oleh: \`${updatedBy}\``;
+        `• Etharia Guild: **${ethArr.length}** item (LOW: ${low}, MED: ${med}, HIGH: ${high})\n` +
+        `• PROX Regulasi: **${proxArr.length}** item\n` +
+        `• Update terakhir oleh: \`${eco.updatedBy || '-'}\` (${fmtTime(eco.updatedAt)})`;
       return res.status(200).json({
         type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
         data: { content: msg, flags: ephemeral }
@@ -365,6 +447,44 @@ module.exports = async (req, res) => {
   // 2. MODAL SUBMIT
   if (interaction.type === InteractionType.MODAL_SUBMIT) {
     const customId = interaction.data.custom_id;
+
+    if (customId === 'modal-bursa-update') {
+      if (!isAdmin(interaction.member)) {
+        return res.status(200).json({
+          type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+          data: { content: '❌ Hanya **Admin (babu)** yang bisa update bursa.', flags: ephemeral }
+        });
+      }
+      const rawText = interaction.data.components[0].components[0].value;
+      const parsed = parseBursaText(rawText);
+      if (parsed.length === 0) {
+        return res.status(200).json({
+          type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+          data: { content: '❌ Tidak ada komoditas yang terbaca. Pastikan formatnya `NAMA — V$harga`.', flags: ephemeral }
+        });
+      }
+
+      const now = Date.now();
+      const actor = interaction.member?.user?.username || 'DiscordBot';
+      await fbPatch('economy', {
+        ethariaItems: parsed,
+        updatedAt: now,
+        updatedBy: actor
+      });
+
+      const low = parsed.filter(i => i.tier === 'LOW').length;
+      const med = parsed.filter(i => i.tier === 'MEDIUM').length;
+      const high = parsed.filter(i => i.tier === 'HIGH').length;
+      await sendAuditLog(userId, '-', 'BURSA_UPDATE', `Update ${parsed.length} item (LOW: ${low}, MED: ${med}, HIGH: ${high}).`, 3066993);
+
+      return res.status(200).json({
+        type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+        data: {
+          content: `✅ Bursa berhasil diperbarui (**${parsed.length}** item): LOW **${low}**, MEDIUM **${med}**, HIGH **${high}**.`,
+          flags: ephemeral
+        }
+      });
+    }
 
     if (customId === 'modal-setup-pin') {
       const nickname = interaction.data.components[0].components[0].value.trim();
