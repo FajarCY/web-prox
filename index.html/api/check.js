@@ -1,6 +1,6 @@
 const FIREBASE_DB_URL = process.env.FIREBASE_DB_URL;
 const FIREBASE_SECRET = process.env.FIREBASE_SECRET || '';
-const WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL;
+const WEBHOOK_URL = process.env.DISCORD_AUDIT_WEBHOOK_URL || process.env.DISCORD_WEBHOOK_URL;
 
 function fbUrl(path) {
   const base = FIREBASE_DB_URL.replace(/\/$/, '');
@@ -24,6 +24,7 @@ module.exports = async (req, res) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        username: 'PROX HUB Audit',
         embeds: [{
           title: '🛡️ Audit Log: BLOCKED_LOGIN',
           color: 16711680,
