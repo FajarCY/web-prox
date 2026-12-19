@@ -3,7 +3,7 @@ const bcrypt = require('bcryptjs');
 
 const FIREBASE_DB_URL = process.env.FIREBASE_DB_URL;
 const FIREBASE_SECRET = process.env.FIREBASE_SECRET || '';
-const WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL;
+const WEBHOOK_URL = process.env.DISCORD_AUDIT_WEBHOOK_URL || process.env.DISCORD_WEBHOOK_URL;
 const PUBLIC_KEY = process.env.DISCORD_PUBLIC_KEY;
 
 const ADMIN_ROLE_ID = process.env.DISCORD_ADMIN_ROLE_ID || '';   // ID role 'babu'
@@ -64,6 +64,7 @@ async function sendAuditLog(discordId, uuid, action, details, colorDec) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        username: 'PROX HUB Audit',
         embeds: [{
           title: `🛡️ Audit Log: ${action}`,
           color: colorDec,
