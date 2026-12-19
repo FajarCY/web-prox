@@ -104,8 +104,53 @@ function toTitleCase(s) {
 const NAME_ALIASES = {
   gold: 'Gold Ingot',
   iron: 'Iron Ingot',
-  copper: 'Copper Ingot'
+  copper: 'Copper Ingot',
+  'chopper ingot': 'Copper Ingot',
+  'gun powder': 'Gunpowder',
+  'wooden bark': 'Wood Bark',
+  'packing sapi': 'Packing Daging Sapi'
 };
+
+function parseFlexiblePrice(raw) {
+  const s = String(raw || '').trim();
+  if (s.includes(',') && s.includes('.')) {
+    return parseFloat(s.replace(/\./g, '').replace(',', '.'));
+  }
+  if (s.includes(',')) {
+    return parseFloat(s.replace(',', '.'));
+  }
+  return parseFloat(s);
+}
+
+function parseProxMaterialText(rawText) {
+  const lines = String(rawText || '').split(/\r?\n/);
+  const items = [];
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('|')) continue;
+
+    // Hapus emoji shortcode & emoji/simbol non-huruf di awal baris (support tanpa spasi mis. 🎟️Egg)
+    const cleaned = line
+      .replace(/<a?:\w+:\d+>/g, '')
+      .replace(/:\w+:/g, '')
+      .replace(/^[^\p{L}\p{N}]+/gu, '')
+      .trim();
+
+    // Match: Nama Item : V$5.00/each (support /each opsional)
+    const match = cleaned.match(/^(.+?)\s*:\s*V\$\s*([\d.,]+)(?:\s*\/\s*each)?\s*$/i);
+    if (!match) continue;
+
+    const rawName = match[1].replace(/\s+/g, ' ').trim();
+    const buyPrice = parseFlexiblePrice(match[2]);
+    if (!rawName || !Number.isFinite(buyPrice)) continue;
+
+    const key = rawName.toLowerCase();
+    const finalName = NAME_ALIASES[key] || toTitleCase(rawName);
+    items.push({ id: 'px_' + slug(finalName), name: finalName, buyPrice });
+  }
+  return items;
+}
 
 function parseBursaText(rawText) {
   const lines = String(rawText || '').split(/\r?\n/);
@@ -456,16 +501,71 @@ module.exports = async (req, res) => {
         });
       }
       const rawText = interaction.data.components[0].components[0].value;
+      const now = Date.now();
+      const actor = interaction.member?.user?.username || 'DiscordBot';
+
+      // Auto-deteksi: format PROX Material Price List (`Nama : V$5.00/each`)
+      const isProxList = /MATERIAL\s+PRICE\s+LIST|\/each/i.test(rawText) && !/(?:^|\s)LOW\s*[—–-]/im.test(rawText);
+      if (isProxList) {
+        const parsedProx = parseProxMaterialText(rawText);
+        if (parsedProx.length === 0) {
+          return res.status(200).json({
+            type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+            data: { content: '❌ Tidak ada item PROX yang terbaca. Pastikan formatnya `Nama : V$5.00/each`.', flags: ephemeral }
+          });
+        }
+
+        const eco = (await fbGet('economy')) || {};
+        const existing = Array.isArray(eco.proxItems) ? eco.proxItems.map(it => ({ ...it })) : [];
+        let updatedCount = 0;
+        let addedCount = 0;
+
+        for (const pItem of parsedProx) {
+          const idx = existing.findIndex(e =>
+            (e.name || '').trim().toLowerCase() === pItem.name.toLowerCase() ||
+            (e.id || '').trim().toLowerCase() === pItem.id.toLowerCase()
+          );
+          if (idx >= 0) {
+            existing[idx].buyPrice = pItem.buyPrice;
+            updatedCount++;
+          } else {
+            existing.push({
+              id: pItem.id,
+              category: 'Komoditas Dungeon',
+              name: pItem.name,
+              buyPrice: pItem.buyPrice,
+              sellPrice: pItem.buyPrice
+            });
+            addedCount++;
+          }
+        }
+
+        await fbPatch('economy', {
+          proxItems: existing,
+          updatedAt: now,
+          updatedBy: actor
+        });
+
+        await sendAuditLog(userId, '-', 'PROX_PRICE_UPDATE', `Update ${updatedCount} item, tambah ${addedCount} item baru (Total: ${existing.length}).`, 3066993);
+
+        return res.status(200).json({
+          type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+          data: {
+            content: `✅ Harga beli **PROX Regulasi** diperbarui!\n• Diupdate: **${updatedCount}** item (harga jual & kategori tetap aman)\n• Item baru: **${addedCount}** item\n• Total sekarang: **${existing.length}** item`,
+            flags: ephemeral
+          }
+        });
+      }
+
+      // Format Etharia Bursa Harga Guild (`NAMA — V$2,2`)
       const parsed = parseBursaText(rawText);
       if (parsed.length === 0) {
         return res.status(200).json({
           type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
-          data: { content: '❌ Tidak ada komoditas yang terbaca. Pastikan formatnya `NAMA — V$harga`.', flags: ephemeral }
+          data: { content: '❌ Tidak ada komoditas yang terbaca. Gunakan format Etharia (`NAMA — V$harga`) atau PROX (`Nama : V$harga/each`).', flags: ephemeral }
         });
       }
 
-      const now = Date.now();
-      const actor = interaction.member?.user?.username || 'DiscordBot';
       await fbPatch('economy', {
         ethariaItems: parsed,
         updatedAt: now,
@@ -480,7 +580,7 @@ module.exports = async (req, res) => {
       return res.status(200).json({
         type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
         data: {
-          content: `✅ Bursa berhasil diperbarui (**${parsed.length}** item): LOW **${low}**, MEDIUM **${med}**, HIGH **${high}**.`,
+          content: `✅ Bursa **Etharia Guild** berhasil diperbarui (**${parsed.length}** item): LOW **${low}**, MEDIUM **${med}**, HIGH **${high}**.`,
           flags: ephemeral
         }
       });
